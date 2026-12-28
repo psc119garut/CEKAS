@@ -4,33 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>CEKAS 119 — Catatan Evaluasi Kinerja, Administrasi &amp; Siaga | PSC 119 Kabupaten Garut</title>
-  <script>
-    (function loadSupabaseSdk() {
-      const urls = [
-        'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js',
-        'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js',
-        'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'
-      ];
-      function tryLoad(idx) {
-        if (window.supabase && typeof window.supabase.createClient === 'function') return;
-        if (idx >= urls.length) {
-          console.error('Semua CDN Supabase SDK gagal dimuat.');
-          return;
-        }
-        const s = document.createElement('script');
-        s.src = urls[idx];
-        s.async = false;
-        s.onload = () => {
-          if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-            tryLoad(idx + 1);
-          }
-        };
-        s.onerror = () => tryLoad(idx + 1);
-        document.head.appendChild(s);
-      }
-      tryLoad(0);
-    })();
-  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js';document.head.appendChild(s);"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
   <style>
     :root {
@@ -1347,12 +1321,31 @@
 <script>
 const SUPABASE_URL = 'https://pnshelmmdvkgdqzrmuex.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_z5cX--OdgT-q2Y1BoqbDCw_LZMNFsdK';
-const sb = (window.supabase && typeof window.supabase.createClient === 'function')
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-  : null;
+let _sbInstance = null;
+
+function getSupabaseClient() {
+  if (_sbInstance) return _sbInstance;
+  if (window.supabase && typeof window.supabase.createClient === 'function') {
+    _sbInstance = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    return _sbInstance;
+  }
+  return null;
+}
+
+const sb = new Proxy({}, {
+  get(_, prop) {
+    const client = getSupabaseClient();
+    if (!client) {
+      throw new Error('SDK Supabase belum termuat (ERR_BLOCKED_BY_RESPONSE.NotSameOrigin). Periksa blokir CDN/proxy/ad-blocker.');
+    }
+    const val = client[prop];
+    return typeof val === 'function' ? val.bind(client) : val;
+  }
+});
 
 function ensureSupabaseClient() {
-  if (sb) return sb;
+  const client = getSupabaseClient();
+  if (client) return client;
   showMsg('loginMsg', 'SDK Supabase terblokir/gagal dimuat dari CDN (ERR_BLOCKED_BY_RESPONSE.NotSameOrigin). Cek jaringan/ad-blocker atau host file SDK secara lokal.', false);
   throw new Error('Supabase SDK belum termuat.');
 }
@@ -2714,9 +2707,11 @@ async function muatAuditLog() {
 
 
 
-document.addEventListener('DOMContentLoaded', () => {
-  el('roleBtnPetugas')?.addEventListener('click', () => pilihRoleLogin('PETUGAS'));
-  el('roleBtnAdmin')?.addEventListener('click', () => pilihRoleLogin('ADMIN'));
+document.addEventListener('click', e => {
+  const btn = e.target.closest('#roleBtnPetugas, #roleBtnAdmin, .role-opt');
+  if (!btn) return;
+  const r = btn.id === 'roleBtnAdmin' || /admin/i.test(btn.textContent || '') ? 'ADMIN' : 'PETUGAS';
+  pilihRoleLogin(r);
 });
 
 
@@ -3200,9 +3195,9 @@ const saved = localStorage.getItem('cekas_user');
 if (saved) {
   try {
     currentUser = JSON.parse(saved);
-    if (currentUser?.id && sb) {
+    if (currentUser?.id && getSupabaseClient()) {
       masukDashboard();
-    } else if (!sb) {
+    } else if (!getSupabaseClient()) {
       showMsg('loginMsg', 'SDK Supabase gagal dimuat dari CDN. Periksa blokir jaringan/ekstensi browser.', false);
     }
   } catch (_) {
