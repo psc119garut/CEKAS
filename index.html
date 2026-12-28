@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>CEKAS — PSC 119 Dinkes Kab. Garut</title>
+  <title>CEKAS 119 — Catatan Evaluasi Kinerja, Administrasi &amp; Siaga | PSC 119 Kabupaten Garut</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
   <style>
@@ -77,7 +77,30 @@
     .login-card h1 { margin: 0; font-size: 20px; letter-spacing: 0.4px; }
     .login-card p { margin: 4px 0 14px; color: var(--text-muted); font-size: 12px; }
 
+    .brand-fullname {
+      margin: 5px 0 8px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.35px;
+      background: linear-gradient(90deg, #38bdf8, #2dd4bf, #f8fafc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-instansi-pill {
+      display: inline-block;
+      margin: 0 0 14px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: #bae6fd;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+    }
     .role-switch {
+      position: relative;
+      z-index: 5;
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
@@ -374,8 +397,10 @@
   <section id="screenLogin">
     <div class="login-card">
       <div id="loginLogoBox" class="logo-box">+</div>
-      <h1 id="loginTitle">CEKAS — PSC 119</h1>
-      <p id="loginSubtitle">SISTEM ADMINISTRASI, PRESENSI &amp; DISPATCH AMBULANS</p>
+      <h1 id="loginTitle" style="letter-spacing:0.8px;font-size:24px;">CEKAS 119</h1>
+      <div id="loginFullName" class="brand-fullname">Catatan Evaluasi Kinerja, Administrasi &amp; Siaga</div>
+      <div id="loginInstansiBadge" class="brand-instansi-pill">PSC 119 KABUPATEN GARUT</div>
+      <p id="loginSubtitle" style="margin-top:0;">SISTEM ADMINISTRASI, PRESENSI &amp; DISPATCH AMBULANS</p>
 
       <div class="role-switch">
         <button type="button" id="roleBtnPetugas" class="role-opt active" onclick="pilihRoleLogin('PETUGAS')">PETUGAS</button>
@@ -401,8 +426,9 @@
         <div class="brand-row">
           <div id="sideLogoBox" class="brand-icon">+</div>
           <div>
-            <div id="sideAppTitle" class="brand-title">CEKAS PSC 119</div>
-            <div id="sideInstansiSub" class="brand-sub">DINKES KAB. GARUT</div>
+            <div id="sideAppTitle" class="brand-title">CEKAS 119</div>
+            <div id="sideFullName" class="brand-sub" style="color:#7dd3fc;">Evaluasi Kinerja, Adm &amp; Siaga</div>
+            <div id="sideInstansiSub" class="brand-sub" style="font-weight:700;color:#e2e8f0;">PSC 119 KABUPATEN GARUT</div>
           </div>
         </div>
         <nav class="nav-list">
@@ -443,8 +469,9 @@
         <div class="topbar-brand-mobile">
           <div id="mobLogoBox" class="brand-icon" style="width:32px;height:32px;font-size:17px;">+</div>
           <div>
-            <div class="brand-title">CEKAS PSC 119</div>
-            <div class="brand-sub">DINKES KAB. GARUT</div>
+            <div class="brand-title">CEKAS 119</div>
+            <div class="brand-sub" style="color:#7dd3fc;">Evaluasi Kinerja, Adm &amp; Siaga</div>
+            <div class="brand-sub" style="font-weight:700;color:#e2e8f0;">PSC 119 KABUPATEN GARUT</div>
           </div>
         </div>
         <div id="badgeRoleTop" class="badge-shift">STANDBY</div>
@@ -1327,7 +1354,7 @@ function terapkanBrandingInstansi() {
   if (el('loginLogoBox')) el('loginLogoBox').innerHTML = logoHtml;
   if (el('sideLogoBox')) el('sideLogoBox').innerHTML = logoHtml;
   if (el('mobLogoBox')) el('mobLogoBox').innerHTML = logoHtml;
-  if (el('sideInstansiSub')) el('sideInstansiSub').textContent = appSettings.nama_instansi || 'DINKES KAB. GARUT';
+  if (el('sideInstansiSub')) el('sideInstansiSub').textContent = 'PSC 119 KABUPATEN GARUT';
   if (appSettings.foto_instansi_url && el('previewFotoInstansi')) {
     el('previewFotoInstansi').src = appSettings.foto_instansi_url;
     el('previewFotoInstansi').classList.remove('hidden');
@@ -1335,10 +1362,11 @@ function terapkanBrandingInstansi() {
 }
 
 function pilihRoleLogin(role) {
-  el('loginRole').value = role;
-  el('roleBtnPetugas').classList.toggle('active', role === 'PETUGAS');
-  el('roleBtnAdmin').classList.toggle('active', role === 'ADMIN');
-  el('btnLogin').textContent = `Masuk Sebagai ${role}`;
+  const r = String(role || 'PETUGAS').toUpperCase();
+  if (el('loginRole')) el('loginRole').value = r;
+  if (el('roleBtnPetugas')) el('roleBtnPetugas').classList.toggle('active', r === 'PETUGAS');
+  if (el('roleBtnAdmin')) el('roleBtnAdmin').classList.toggle('active', r === 'ADMIN');
+  if (el('btnLogin')) el('btnLogin').textContent = `Masuk Sebagai ${r}`;
 }
 
 el('formLogin').addEventListener('submit', async e => {
@@ -1429,48 +1457,14 @@ async function muatNotifikasiDanPeringatan() {
 }
 
 async function masukDashboard() {
-  await 
-let opUnitsState = [];
-function renderOpSelectedUnits() {
-  const box = el('opSelectedUnits');
-  if (!box) return;
-  box.innerHTML = opUnitsState.map((u, i) => `
-    <div class="fleet-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <strong>${u.nama}</strong>
-        <button type="button" class="btn btn-sm" style="background:var(--accent-red);" onclick="opUnitsState.splice(${i},1);renderOpSelectedUnits();">Hapus</button>
-      </div>
-      <div class="row-2">
-        <select onchange="opUnitsState[${i}].bbm=this.value" style="padding:5px;font-size:11px;"><option value="OK" ${u.bbm==='OK'?'selected':''}>BBM: OK</option><option value="KURANG" ${u.bbm==='KURANG'?'selected':''}>BBM: KURANG</option></select>
-        <select onchange="opUnitsState[${i}].o2=this.value" style="padding:5px;font-size:11px;"><option value="OK" ${u.o2==='OK'?'selected':''}>O2: OK</option><option value="PERLU_ISI" ${u.o2==='PERLU_ISI'?'selected':''}>O2: PERLU ISI</option></select>
-        <select onchange="opUnitsState[${i}].alkes=this.value" style="padding:5px;font-size:11px;"><option value="OK" ${u.alkes==='OK'?'selected':''}>Alkes: OK</option><option value="PERLU_CEK" ${u.alkes==='PERLU_CEK'?'selected':''}>Alkes: CEK</option></select>
-        <select onchange="opUnitsState[${i}].sirine=this.value" style="padding:5px;font-size:11px;"><option value="OK" ${u.sirine==='OK'?'selected':''}>Sirine: OK</option><option value="GANGGUAN" ${u.sirine==='GANGGUAN'?'selected':''}>Sirine: GANGGUAN</option></select>
-      </div>
-    </div>
-  `).join('') || '<div style="color:var(--text-muted);font-size:12px;">Belum ada unit ambulans dipilih.</div>';
-}
-function tambahUnitOperan() {
-  const nama = el('opPilihAmbulans').value;
-  if (!nama) return;
-  if (!opUnitsState.some(x => x.nama === nama)) {
-    opUnitsState.push({ nama, bbm: 'OK', o2: 'OK', alkes: 'OK', sirine: 'OK' });
-    renderOpSelectedUnits();
-  }
-}
-function isiAdminUploadPetugas(id, jenis) {
-  el('admBkPetugas').value = id;
-  el('admBkJenis').value = jenis;
-  el('admBkPetugas').scrollIntoView({ behavior: 'smooth' });
-}
-
-muatAppSettings();
+  await muatAppSettings();
   currentUser = await sinkronkanJatahCutiTahunan(currentUser);
   el('screenLogin').classList.add('hidden');
   el('screenApp').classList.remove('hidden');
 
   el('heroNama').textContent = currentUser.nama;
   el('heroJabatan').textContent = `${currentUser.jabatan || 'Tim Ambulans'} • ${currentUser.pendidikan || '-'}`;
-  el('badgeRoleTop').textContent = `CEKAS • ${currentUser.role} • TOLERANSI ${GPS_CONFIG.TOLERANSI_MENIT}m`;
+  el('badgeRoleTop').textContent = `CEKAS 119 • PSC 119 KABUPATEN GARUT • ${currentUser.role}`;
   if (currentUser.foto_profil) el('heroAvatar').src = currentUser.foto_profil;
 
   renderProfilInfo();
@@ -2403,41 +2397,7 @@ async function simpanMediaInstansi() {
   }
   if (!updates.length) return showMsg('instansiMsg', 'Pilih file dulu.', false);
   await sb.from('app_settings').upsert(updates, { onConflict: 'key' });
-  await 
-let opUnitsState = [];
-function renderOpSelectedUnits() {
-  const box = el('opSelectedUnits');
-  if (!box) return;
-  box.innerHTML = opUnitsState.map((u, i) => `
-    <div class="fleet-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <strong>${u.nama}</strong>
-        <button type="button" class="btn btn-sm" style="background:var(--accent-red);" onclick="opUnitsState.splice(${i},1);renderOpSelectedUnits();">Hapus</button>
-      </div>
-      <div class="row-2">
-        <select onchange="opUnitsState[${i}].bbm=this.value" style="padding:5px;font-size:11px;"><option value="OK" ${u.bbm==='OK'?'selected':''}>BBM: OK</option><option value="KURANG" ${u.bbm==='KURANG'?'selected':''}>BBM: KURANG</option></select>
-        <select onchange="opUnitsState[${i}].o2=this.value" style="padding:5px;font-size:11px;"><option value="OK" ${u.o2==='OK'?'selected':''}>O2: OK</option><option value="PERLU_ISI" ${u.o2==='PERLU_ISI'?'selected':''}>O2: PERLU ISI</option></select>
-        <select onchange="opUnitsState[${i}].alkes=this.value" style="padding:5px;font-size:11px;"><option value="OK" ${u.alkes==='OK'?'selected':''}>Alkes: OK</option><option value="PERLU_CEK" ${u.alkes==='PERLU_CEK'?'selected':''}>Alkes: CEK</option></select>
-        <select onchange="opUnitsState[${i}].sirine=this.value" style="padding:5px;font-size:11px;"><option value="OK" ${u.sirine==='OK'?'selected':''}>Sirine: OK</option><option value="GANGGUAN" ${u.sirine==='GANGGUAN'?'selected':''}>Sirine: GANGGUAN</option></select>
-      </div>
-    </div>
-  `).join('') || '<div style="color:var(--text-muted);font-size:12px;">Belum ada unit ambulans dipilih.</div>';
-}
-function tambahUnitOperan() {
-  const nama = el('opPilihAmbulans').value;
-  if (!nama) return;
-  if (!opUnitsState.some(x => x.nama === nama)) {
-    opUnitsState.push({ nama, bbm: 'OK', o2: 'OK', alkes: 'OK', sirine: 'OK' });
-    renderOpSelectedUnits();
-  }
-}
-function isiAdminUploadPetugas(id, jenis) {
-  el('admBkPetugas').value = id;
-  el('admBkJenis').value = jenis;
-  el('admBkPetugas').scrollIntoView({ behavior: 'smooth' });
-}
-
-muatAppSettings();
+  await muatAppSettings();
   showMsg('instansiMsg', 'Media instansi disimpan.', true);
 }
 
@@ -2583,40 +2543,7 @@ async function muatAuditLog() {
 }
 
 
-let opUnitsState = [];
-function renderOpSelectedUnits() {
-  const box = el('opSelectedUnits');
-  if (!box) return;
-  box.innerHTML = opUnitsState.map((u, i) => `
-    <div class="fleet-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <strong>${u.nama}</strong>
-        <button type="button" class="btn btn-sm" style="background:var(--accent-red);" onclick="opUnitsState.splice(${i},1);renderOpSelectedUnits();">Hapus</button>
-      </div>
-      <div class="row-2">
-        <select onchange="opUnitsState[${i}].bbm=this.value" style="padding:5px;font-size:11px;"><option value="OK" ${u.bbm==='OK'?'selected':''}>BBM: OK</option><option value="KURANG" ${u.bbm==='KURANG'?'selected':''}>BBM: KURANG</option></select>
-        <select onchange="opUnitsState[${i}].o2=this.value" style="padding:5px;font-size:11px;"><option value="OK" ${u.o2==='OK'?'selected':''}>O2: OK</option><option value="PERLU_ISI" ${u.o2==='PERLU_ISI'?'selected':''}>O2: PERLU ISI</option></select>
-        <select onchange="opUnitsState[${i}].alkes=this.value" style="padding:5px;font-size:11px;"><option value="OK" ${u.alkes==='OK'?'selected':''}>Alkes: OK</option><option value="PERLU_CEK" ${u.alkes==='PERLU_CEK'?'selected':''}>Alkes: CEK</option></select>
-        <select onchange="opUnitsState[${i}].sirine=this.value" style="padding:5px;font-size:11px;"><option value="OK" ${u.sirine==='OK'?'selected':''}>Sirine: OK</option><option value="GANGGUAN" ${u.sirine==='GANGGUAN'?'selected':''}>Sirine: GANGGUAN</option></select>
-      </div>
-    </div>
-  `).join('') || '<div style="color:var(--text-muted);font-size:12px;">Belum ada unit ambulans dipilih.</div>';
-}
-function tambahUnitOperan() {
-  const nama = el('opPilihAmbulans').value;
-  if (!nama) return;
-  if (!opUnitsState.some(x => x.nama === nama)) {
-    opUnitsState.push({ nama, bbm: 'OK', o2: 'OK', alkes: 'OK', sirine: 'OK' });
-    renderOpSelectedUnits();
-  }
-}
-function isiAdminUploadPetugas(id, jenis) {
-  el('admBkPetugas').value = id;
-  el('admBkJenis').value = jenis;
-  el('admBkPetugas').scrollIntoView({ behavior: 'smooth' });
-}
 
-muatAppSettings();
 const saved = localStorage.getItem('cekas_user');
 if (saved) { try { currentUser = JSON.parse(saved); if (currentUser?.id) masukDashboard(); } catch (_) { localStorage.removeItem('cekas_user'); } }
 </script>
