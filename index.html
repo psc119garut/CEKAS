@@ -485,6 +485,7 @@
         </div>
       </div>
 
+            <div id="alertOfflineGlobal" class="alert-banner hidden" style="background:rgba(239,68,68,0.16);border-color:rgba(239,68,68,0.45);color:#fecaca;"></div>
       <div id="alertKadaluarsaGlobal" class="alert-banner hidden"></div>
 
       <!-- 1. BERANDA -->
@@ -606,7 +607,8 @@
       </div>
 
       <!-- 2. OPERAN SHIFT -->
-      <div id="tab-operan" class="page-tab hidden">
+            <div id="tab-operan" class="page-tab hidden">
+        <div id="operanCarryoverBanner" class="alert-banner hidden"></div>
         <div class="panel">
           <h2>🚑 Operan Shift &amp; Kesiapan Ambulans</h2>
           <form id="formOperan">
@@ -694,6 +696,10 @@
             <button type="submit" class="btn btn-green">Simpan Log Armada</button>
           </form>
           <div id="logArmadaMsg"></div>
+        </div>
+        <div class="panel">
+          <h2>📊 Ringkasan Terakhir per Unit Ambulans</h2>
+          <div id="ringkasanArmadaGrid" class="fleet-grid">Memuat...</div>
         </div>
         <div class="panel">
           <h2>Riwayat Log Armada</h2>
@@ -986,6 +992,25 @@
 
         <div class="panel">
           <h2>🪪 Verifikasi Berkas &amp; Peringatan Masa Berlaku Pelatihan (H-30)</h2>
+          <div class="row-3" style="margin-bottom:10px;">
+            <div>
+              <label>Filter Status Berkas</label>
+              <select id="filterBerkasAdmin" onchange="renderAdminBerkasFiltered()">
+                <option value="ALL">Semua Berkas</option>
+                <option value="URGENT">H-30 / Kadaluarsa</option>
+                <option value="MENUNGGU">Menunggu Verifikasi</option>
+                <option value="VALID">Valid</option>
+                <option value="DITOLAK">Ditolak</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <button type="button" class="btn btn-blue" style="margin-top:0;" onclick="salinPengingatBerkasWA()">📋 Salin Pengingat H-30 (WA)</button>
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <button type="button" class="btn btn-secondary" style="margin-top:0;" onclick="salinPengingatSuratWA()">📩 Salin Pengingat Surat (WA)</button>
+            </div>
+          </div>
+          <div id="adminWaReminderMsg"></div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Petugas</th><th>Jenis &amp; Pelatihan</th><th>Kadaluarsa</th><th>Status Exp</th><th>Verifikasi</th><th>File</th><th>Aksi</th></tr></thead>
@@ -1135,6 +1160,14 @@
             <table>
               <thead><tr><th>Tanggal</th><th>Pemohon</th><th>Rekan</th><th>Alasan</th><th>Status</th><th>Aksi</th></tr></thead>
               <tbody id="tbAdminTukarShift"><tr><td colspan="6">Memuat...</td></tr></tbody>
+            </table>
+          </div>
+
+          <h3>Log Penyesuaian &amp; Reset Cuti Tahunan</h3>
+          <div class="table-wrap" style="margin-bottom:18px;">
+            <table>
+              <thead><tr><th>Waktu</th><th>Aktor</th><th>Aktivitas</th><th>Detail</th></tr></thead>
+              <tbody id="tbLogCutiAdmin"><tr><td colspan="4">Memuat...</td></tr></tbody>
             </table>
           </div>
 
@@ -2583,6 +2616,183 @@ document.addEventListener('DOMContentLoaded', () => {
   el('roleBtnPetugas')?.addEventListener('click', () => pilihRoleLogin('PETUGAS'));
   el('roleBtnAdmin')?.addEventListener('click', () => pilihRoleLogin('ADMIN'));
 });
+
+
+let adminBerkasCache = [];
+const OFFLINE_QUEUE_KEY = 'cekas_offline_queue_v1';
+
+function getOfflineQueue() {
+  try { return JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]'); } catch (_) { return []; }
+}
+function saveOfflineQueue(q) {
+  localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(q));
+  updateOfflineBanner();
+}
+function updateOfflineBanner() {
+  const box = el('alertOfflineGlobal');
+  if (!box) return;
+  const online = navigator.onLine;
+  const q = getOfflineQueue();
+  if (!online || q.length > 0) {
+    box.classList.remove('hidden');
+    const statusTxt = !online ? 'Mode Offline: Koneksi terputus.' : 'Koneksi kembali aktif.';
+    const qTxt = q.length ? ` Ada <b>${q.length}</b> laporan dalam antrean.` : '';
+    const btn = (online && q.length) ? ` <button type="button" class="btn btn-green btn-sm" onclick="flushOfflineQueue()">Kirim Antrean Sekarang</button>` : '';
+    box.innerHTML = `📡 <b>${statusTxt}</b>${qTxt}${btn}`;
+  } else {
+    box.classList.add('hidden');
+  }
+}
+async function flushOfflineQueue() {
+  if (!navigator.onLine) return;
+  const q = getOfflineQueue();
+  if (!q.length) return;
+  const remaining = [];
+  for (const item of q) {
+    try {
+      const { error } = await sb.from(item.table).insert(item.payload);
+      if (error) remaining.push(item);
+      else await catatAudit('SYNC_OFFLINE', `${item.table} tersinkron`);
+    } catch (_) {
+      remaining.push(item);
+    }
+  }
+  saveOfflineQueue(remaining);
+  if (!remaining.length) {
+    muatOperan(); muatLogArmada(); muatTukarShift();
+  }
+}
+window.addEventListener('online', () => { updateOfflineBanner(); flushOfflineQueue(); });
+window.addEventListener('offline', updateOfflineBanner);
+
+async function muatOperanCarryoverAlert() {
+  const box = el('operanCarryoverBanner');
+  if (!box) return;
+  const { data } = await sb.from('operan_shift').select('*').order('waktu_laporan', { ascending: false }).limit(5);
+  const items = (data || []).filter(r =>
+    (r.catatan_belum_tuntas && String(r.catatan_belum_tuntas).trim()) ||
+    ['KURANG'].includes(r.flag_bbm) || ['PERLU_ISI'].includes(r.flag_o2) ||
+    ['PERLU_CEK'].includes(r.flag_alkes) || ['GANGGUAN'].includes(r.flag_sirine)
+  );
+  if (!items.length) { box.classList.add('hidden'); return; }
+  const top = items[0];
+  const flags = [
+    top.flag_bbm !== 'OK' ? `BBM:${top.flag_bbm}` : '',
+    top.flag_o2 !== 'OK' ? `O2:${top.flag_o2}` : '',
+    top.flag_alkes !== 'OK' ? `Alkes:${top.flag_alkes}` : '',
+    top.flag_sirine !== 'OK' ? `Sirine:${top.flag_sirine}` : ''
+  ].filter(Boolean).join(', ');
+  box.classList.remove('hidden');
+  box.innerHTML = `🚨 <b>Carryover &amp; Flag Shift Sebelumnya</b> (${top.shift} — ${top.petugas_menyerahkan}): ` +
+    `${flags ? `<b>[${flags}]</b> ` : ''}${top.catatan_belum_tuntas || 'Cek kesiapan unit ambulans.'}`;
+}
+
+async function muatRingkasanArmada() {
+  const grid = el('ringkasanArmadaGrid');
+  if (!grid) return;
+  const { data } = await sb.from('log_armada').select('*').order('tanggal', { ascending: false }).limit(100);
+  const latest = {};
+  (data || []).forEach(r => { if (!latest[r.unit]) latest[r.unit] = r; });
+  const units = daftarAmbulans.length ? daftarAmbulans.map(u => u.nama_unit) : Object.keys(latest);
+  grid.innerHTML = units.map(u => {
+    const r = latest[u];
+    if (!r) return `<div class="fleet-box"><strong>${u}</strong>Belum ada log armada.</div>`;
+    return `<div class="fleet-box"><strong>${u}</strong>Odo: <b>${r.odometer || 0} KM</b> • ${r.jenis}<br><span style="color:var(--text-muted)">${r.tanggal}: ${r.keterangan || '-'}</span></div>`;
+  }).join('') || '<div class="fleet-box">Belum ada data unit.</div>';
+}
+
+const _origMuatOperan = muatOperan;
+muatOperan = async function() {
+  await muatOperanCarryoverAlert();
+  await _origMuatOperan();
+};
+
+const _origMuatLogArmada = muatLogArmada;
+muatLogArmada = async function() {
+  await _origMuatLogArmada();
+  await muatRingkasanArmada();
+};
+
+const _origMuatAdminBerkas = muatAdminBerkas;
+muatAdminBerkas = async function() {
+  const [{ data }, { data: allPts }] = await Promise.all([
+    sb.from('dokumen_petugas').select('*').order('tanggal_kadaluarsa', { ascending: true }),
+    sb.from('petugas').select('id, nama, jabatan').eq('status', 'AKTIF').order('nama')
+  ]);
+  const ptMap = {};
+  (allPts || []).forEach(p => { ptMap[p.id] = p; });
+  if (el('admBkPetugas')) el('admBkPetugas').innerHTML = (allPts || []).map(p => `<option value="${p.id}">${p.nama}</option>`).join('');
+  const wajib = ['KTP', 'SIM', 'NPWP', 'SERTIFIKAT_PELATIHAN'];
+  const belumRows = (allPts || []).map(p => {
+    const owned = new Set((data || []).filter(d => String(d.id_petugas) === String(p.id)).map(d => d.jenis_dokumen));
+    const missing = wajib.filter(w => !owned.has(w));
+    if (!missing.length) return '';
+    return `<tr><td><b>${p.nama}</b><br><span style="color:var(--text-muted)">${p.jabatan||''}</span></td><td>${missing.map(m=>`<span class="pill bad" style="margin:2px;">${m}</span>`).join(' ')}</td><td><button class="btn btn-green btn-sm" onclick="isiAdminUploadPetugas('${p.id}','${missing[0]}')">Upload</button></td></tr>`;
+  }).filter(Boolean).join('');
+  if (el('tbAdminBelumUpload')) el('tbAdminBelumUpload').innerHTML = belumRows || '<tr><td colspan="3">Semua petugas aktif sudah melengkapi berkas wajib.</td></tr>';
+  adminBerkasCache = (data || []).map(b => ({ ...b, petugas: ptMap[b.id_petugas] || null }));
+  renderAdminBerkasFiltered();
+};
+
+function renderAdminBerkasFiltered() {
+  const f = el('filterBerkasAdmin') ? el('filterBerkasAdmin').value : 'ALL';
+  const rows = adminBerkasCache.filter(b => {
+    const exp = cekStatusKadaluarsa(b.tanggal_kadaluarsa);
+    if (f === 'URGENT') return !!exp.urgent;
+    if (f === 'MENUNGGU') return b.status_verifikasi === 'MENUNGGU';
+    if (f === 'VALID') return b.status_verifikasi === 'VALID';
+    if (f === 'DITOLAK') return b.status_verifikasi === 'DITOLAK';
+    return true;
+  });
+  el('tbAdminBerkas').innerHTML = rows.map(b => {
+    const exp = cekStatusKadaluarsa(b.tanggal_kadaluarsa);
+    return `
+      <tr>
+        <td><b>${b.petugas ? b.petugas.nama : b.id_petugas}</b><br><span style="color:var(--text-muted)">${b.petugas ? b.petugas.jabatan : ''}</span></td>
+        <td>${b.jenis_dokumen} — ${b.nama_pelatihan || '-'}</td>
+        <td>${b.tanggal_kadaluarsa || '-'}</td>
+        <td><span class="pill ${exp.cls}">${exp.label}</span></td>
+        <td><span class="pill ${b.status_verifikasi === 'VALID' ? 'ok' : 'warn'}">${b.status_verifikasi}</span></td>
+        <td><a href="${b.file_url}" target="_blank" style="color:var(--accent-blue)">Buka</a></td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-green btn-sm" onclick="verifikasiBerkas('${b.id}', 'VALID')">Valid</button>
+          <button class="btn btn-sm" onclick="verifikasiBerkas('${b.id}', 'DITOLAK')">Tolak</button>
+        </td>
+      </tr>
+    `;
+  }).join('') || '<tr><td colspan="7">Tidak ada berkas sesuai filter.</td></tr>';
+}
+
+async function salinPengingatBerkasWA() {
+  const urgent = adminBerkasCache.filter(b => cekStatusKadaluarsa(b.tanggal_kadaluarsa).urgent);
+  const lines = urgent.map(b => `- ${b.petugas?.nama || b.id_petugas}: ${b.jenis_dokumen} (${cekStatusKadaluarsa(b.tanggal_kadaluarsa).label})`);
+  const txt = lines.length
+    ? `*Pengingat Berkas / Pelatihan CEKAS 119 (PSC 119 Kab. Garut)*\nMohon segera perbarui berkas berikut:\n${lines.join('\n')}`
+    : 'Tidak ada berkas H-30 atau kadaluarsa saat ini.';
+  try { await navigator.clipboard.writeText(txt.replace(/\\n/g, '\n')); } catch (_) {}
+  showMsg('adminWaReminderMsg', lines.length ? `Teks pengingat (${urgent.length} item) disalin ke clipboard.` : txt, true);
+}
+
+async function salinPengingatSuratWA() {
+  const { data } = await sb.from('surat_tugas_penerima').select('nama_petugas, status_baca, surat_tugas(nomor_surat, perihal)').neq('status_baca', 'DIKONFIRMASI').limit(25);
+  const lines = (data || []).map(r => `- ${r.nama_petugas}: ${r.surat_tugas?.nomor_surat || '-'} (${r.status_baca})`);
+  const txt = lines.length
+    ? `*Pengingat Konfirmasi Surat Tugas CEKAS 119*\nMohon konfirmasi penerimaan:\n${lines.join('\n')}`
+    : 'Semua surat tugas sudah dikonfirmasi.';
+  try { await navigator.clipboard.writeText(txt.replace(/\\n/g, '\n')); } catch (_) {}
+  showMsg('adminWaReminderMsg', lines.length ? `Pengingat surat (${lines.length} item) disalin ke clipboard.` : txt, true);
+}
+
+const _origMuatAdminRekap = muatAdminRekap;
+muatAdminRekap = async function() {
+  await _origMuatAdminRekap();
+  const { data: logs } = await sb.from('audit_log').select('*').in('aksi', ['APPROVAL_PENGAJUAN', 'RESET_CUTI_TAHUNAN', 'TAMBAH_PETUGAS', 'EDIT_PETUGAS']).order('created_at', { ascending: false }).limit(20);
+  if (el('tbLogCutiAdmin')) {
+    el('tbLogCutiAdmin').innerHTML = (logs || []).map(r => `<tr><td>${String(r.created_at||'').slice(0,16).replace('T',' ')}</td><td>${r.aktor}</td><td><span class="pill">${r.aksi}</span></td><td>${r.detail||'-'}</td></tr>`).join('') || '<tr><td colspan="4">Belum ada log cuti.</td></tr>';
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => { updateOfflineBanner(); });
 
 const saved = localStorage.getItem('cekas_user');
 if (saved) { try { currentUser = JSON.parse(saved); if (currentUser?.id) masukDashboard(); } catch (_) { localStorage.removeItem('cekas_user'); } }
