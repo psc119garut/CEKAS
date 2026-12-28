@@ -4,7 +4,33 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>CEKAS 119 — Catatan Evaluasi Kinerja, Administrasi &amp; Siaga | PSC 119 Kabupaten Garut</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    (function loadSupabaseSdk() {
+      const urls = [
+        'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js',
+        'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js',
+        'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'
+      ];
+      function tryLoad(idx) {
+        if (window.supabase && typeof window.supabase.createClient === 'function') return;
+        if (idx >= urls.length) {
+          console.error('Semua CDN Supabase SDK gagal dimuat.');
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = urls[idx];
+        s.async = false;
+        s.onload = () => {
+          if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+            tryLoad(idx + 1);
+          }
+        };
+        s.onerror = () => tryLoad(idx + 1);
+        document.head.appendChild(s);
+      }
+      tryLoad(0);
+    })();
+  </script>
   <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
   <style>
     :root {
@@ -1321,7 +1347,15 @@
 <script>
 const SUPABASE_URL = 'https://pnshelmmdvkgdqzrmuex.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_z5cX--OdgT-q2Y1BoqbDCw_LZMNFsdK';
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const sb = (window.supabase && typeof window.supabase.createClient === 'function')
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
+
+function ensureSupabaseClient() {
+  if (sb) return sb;
+  showMsg('loginMsg', 'SDK Supabase terblokir/gagal dimuat dari CDN (ERR_BLOCKED_BY_RESPONSE.NotSameOrigin). Cek jaringan/ad-blocker atau host file SDK secara lokal.', false);
+  throw new Error('Supabase SDK belum termuat.');
+}
 
 const GPS_CONFIG = {
   LAT: -7.192521673390558,
@@ -1476,7 +1510,8 @@ el('formLogin').addEventListener('submit', async e => {
   el('btnLogin').disabled = true;
   showMsg('loginMsg', `Menghubungkan sebagai ${selectedRole}...`, true);
   try {
-    const { data: rows, error } = await sb.from('petugas').select('*').ilike('username', u).limit(1);
+    const client = ensureSupabaseClient();
+    const { data: rows, error } = await client.from('petugas').select('*').ilike('username', u).limit(1);
     if (error) throw new Error(`Koneksi database gagal: ${error.message}`);
     const data = rows && rows[0];
     if (!data) throw new Error('Username tidak ditemukan.');
@@ -3162,7 +3197,18 @@ muatRingkasanBerkasProfil = async function() {
 };
 
 const saved = localStorage.getItem('cekas_user');
-if (saved) { try { currentUser = JSON.parse(saved); if (currentUser?.id) masukDashboard(); } catch (_) { localStorage.removeItem('cekas_user'); } }
+if (saved) {
+  try {
+    currentUser = JSON.parse(saved);
+    if (currentUser?.id && sb) {
+      masukDashboard();
+    } else if (!sb) {
+      showMsg('loginMsg', 'SDK Supabase gagal dimuat dari CDN. Periksa blokir jaringan/ekstensi browser.', false);
+    }
+  } catch (_) {
+    localStorage.removeItem('cekas_user');
+  }
+}
 </script>
 </body>
 </html>
