@@ -427,7 +427,7 @@
           <div id="sideLogoBox" class="brand-icon">+</div>
           <div>
             <div id="sideAppTitle" class="brand-title">CEKAS 119</div>
-            <div id="sideFullName" class="brand-sub" style="color:#7dd3fc;">Catatan Evaluasi Kinerja, Adm &amp; Siaga</div>
+            <div id="sideFullName" class="brand-sub" style="color:#7dd3fc;">Catatan Evaluasi Kinerja, Administrasi &amp; Siaga</div>
             <div id="sideInstansiSub" class="brand-sub" style="font-weight:700;color:#e2e8f0;">PSC 119 KABUPATEN GARUT</div>
           </div>
         </div>
@@ -470,7 +470,7 @@
           <div id="mobLogoBox" class="brand-icon" style="width:32px;height:32px;font-size:17px;">+</div>
           <div>
             <div class="brand-title">CEKAS 119</div>
-            <div class="brand-sub" style="color:#7dd3fc;"> Catatan Evaluasi Kinerja, Adm &amp; Siaga</div>
+            <div class="brand-sub" style="color:#7dd3fc;">Catatan Evaluasi Kinerja, Administrasi &amp; Siaga</div>
             <div class="brand-sub" style="font-weight:700;color:#e2e8f0;">PSC 119 KABUPATEN GARUT</div>
           </div>
         </div>
@@ -809,6 +809,7 @@
         <div class="panel">
           <h2>👤 Profil Personel &amp; Foto Wajah Acuan</h2>
           <p id="profilInfo" style="color:var(--text-muted); white-space:pre-line;"></p>
+          <div id="profilBerkasTervalidasi" class="fleet-grid" style="margin-top:10px;"></div>
           <label>Unggah / Perbarui Foto Profil &amp; Acuan Wajah Absensi</label>
           <input id="inputFotoProfil" type="file" accept="image/*" capture="user">
           <button type="button" class="btn btn-blue" onclick="simpanFotoProfil()">Simpan Foto Profil &amp; Wajah Acuan</button>
@@ -1524,6 +1525,7 @@ function gantiTab(tab) {
   if (target) target.classList.remove('hidden');
   document.querySelectorAll('[data-tab]').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
 
+  if (tab === 'profil') { renderProfilInfo(); muatRingkasanBerkasProfil(); }
   if (tab === 'beranda') { muatStatusBeranda(); muatNotifikasiDanPeringatan(); }
   if (tab === 'surat-tugas') muatSuratMasuk();
   if (tab === 'berkas') muatBerkasSaya();
@@ -2793,6 +2795,59 @@ muatAdminRekap = async function() {
 };
 
 document.addEventListener('DOMContentLoaded', () => { updateOfflineBanner(); });
+
+
+async function muatRingkasanBerkasProfil() {
+  const box = el('profilBerkasTervalidasi');
+  if (!box || !currentUser || !currentUser.id) return;
+  box.innerHTML = '<div class="fleet-box">Memuat nomor berkas tervalidasi...</div>';
+
+  const { data, error } = await sb
+    .from('dokumen_petugas')
+    .select('jenis_dokumen, nomor_dokumen, nama_pelatihan, tanggal_kadaluarsa, status_verifikasi, created_at')
+    .eq('id_petugas', currentUser.id)
+    .eq('status_verifikasi', 'VALID')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    box.innerHTML = '<div class="fleet-box">Gagal memuat nomor berkas tervalidasi.</div>';
+    return;
+  }
+
+  const jenisUtama = [
+    ['KTP', 'No. KTP'],
+    ['SIM', 'No. SIM'],
+    ['NPWP', 'No. NPWP'],
+    ['STR', 'No. STR'],
+    ['SIP', 'No. SIP'],
+    ['SK', 'No. SK'],
+    ['PENJAMIN_KESEHATAN', 'Penjamin Kesehatan'],
+    ['SERTIFIKAT_PELATIHAN', 'Sertifikat Pelatihan']
+  ];
+
+  const latestByJenis = {};
+  (data || []).forEach(d => {
+    if (!latestByJenis[d.jenis_dokumen]) latestByJenis[d.jenis_dokumen] = d;
+  });
+
+  box.innerHTML = jenisUtama.map(([key, label]) => {
+    const doc = latestByJenis[key];
+    if (!doc) {
+      return `<div class="fleet-box"><strong>${label}</strong><span style="color:var(--text-muted)">Belum tervalidasi</span></div>`;
+    }
+    const nomor = doc.nomor_dokumen || doc.nama_pelatihan || 'Tervalidasi';
+    const expTxt = doc.tanggal_kadaluarsa ? `Exp: ${doc.tanggal_kadaluarsa}` : 'Tanpa Exp';
+    return `<div class="fleet-box"><strong>${label}</strong><b>${nomor}</b><br><span style="color:var(--text-muted)">${expTxt}</span></div>`;
+  }).join('');
+}
+
+const _origVerifikasiBerkas = verifikasiBerkas;
+verifikasiBerkas = async function(id, status) {
+  await _origVerifikasiBerkas(id, status);
+  if (currentUser && String(currentUser.id) === String(id)) {
+    muatRingkasanBerkasProfil();
+  }
+};
 
 const saved = localStorage.getItem('cekas_user');
 if (saved) { try { currentUser = JSON.parse(saved); if (currentUser?.id) masukDashboard(); } catch (_) { localStorage.removeItem('cekas_user'); } }
