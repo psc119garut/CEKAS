@@ -135,6 +135,7 @@
     .btn-secondary { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main); }
     .btn-green { background: var(--accent-green); color: #052e16; }
     .btn-blue { background: #0284c7; color: #fff; }
+    .btn-amber { background: var(--accent-amber); color: #0f172a; }
     .btn-sm { width: auto; padding: 6px 10px; font-size: 11px; margin-top: 0; border-radius: 8px; }
 
     #screenApp {
@@ -380,6 +381,8 @@
           <div class="nav-section-label">Menu Utama</div>
           <button class="nav-btn active" data-tab="beranda" onclick="gantiTab('beranda')">🏠 Beranda</button>
           <button class="nav-btn" data-tab="operan" data-petugas-only="true" onclick="gantiTab('operan')">⇄ Operan Shift</button>
+          <button class="nav-btn" data-tab="log-armada" data-petugas-only="true" onclick="gantiTab('log-armada')">⛽ Log Armada</button>
+          <button class="nav-btn" data-tab="tukar-shift" data-petugas-only="true" onclick="gantiTab('tukar-shift')">🔄 Tukar Shift</button>
           <button class="nav-btn" data-tab="jadwal" onclick="gantiTab('jadwal')">🕒 Jadwal Shift</button>
           <button class="nav-btn" data-tab="riwayat" onclick="gantiTab('riwayat')">📋 Riwayat Presensi</button>
           <button class="nav-btn" data-tab="pengajuan" onclick="gantiTab('pengajuan')">📝 Pengajuan Cuti / Izin</button>
@@ -391,6 +394,7 @@
             <button class="nav-btn" data-tab="admin-jadwal" onclick="gantiTab('admin-jadwal')">📅 Kelola Jadwal</button>
             <button class="nav-btn" data-tab="admin-rekap" onclick="gantiTab('admin-rekap')">📊 Rekap &amp; Approval</button>
             <button class="nav-btn" data-tab="admin-pengaturan" onclick="gantiTab('admin-pengaturan')">⚙️ Ambulans &amp; Aturan</button>
+            <button class="nav-btn" data-tab="admin-audit" onclick="gantiTab('admin-audit')">🛡️ Audit Log</button>
           </div>
         </nav>
       </div>
@@ -513,8 +517,76 @@
           <h2>Riwayat Operan Shift</h2>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Waktu</th><th>Shift</th><th>Dari → Ke</th><th>Status Ambulans</th><th>Status</th></tr></thead>
+              <thead><tr><th>Waktu</th><th>Shift</th><th>Dari → Ke</th><th>Status Ambulans</th><th>Status / Aksi</th></tr></thead>
               <tbody id="tbOperan"><tr><td colspan="5">Memuat...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2B. LOG ARMADA (BBM, ODOMETER, SERVIS) -->
+      <div id="tab-log-armada" class="page-tab hidden">
+        <div class="panel">
+          <h2>⛽ Log Armada Ambulans (BBM / Odometer / Servis)</h2>
+          <form id="formLogArmada">
+            <div class="row-3">
+              <div><label>Tanggal</label><input id="laTanggal" type="date" required></div>
+              <div><label>Unit Ambulans</label><select id="laUnit" required></select></div>
+              <div>
+                <label>Jenis Log</label>
+                <select id="laJenis" required>
+                  <option value="BBM">Isi BBM</option>
+                  <option value="ODOMETER">Cek Odometer</option>
+                  <option value="SERVIS">Servis / Perbaikan</option>
+                  <option value="KIR_STNK">KIR / STNK</option>
+                  <option value="KALIBRASI">Kalibrasi Alat</option>
+                </select>
+              </div>
+            </div>
+            <div class="row-2">
+              <div><label>Odometer (KM)</label><input id="laOdo" type="number" min="0" value="0"></div>
+              <div><label>BBM (Liter / Nominal)</label><input id="laBbm" placeholder="Contoh: 20L Pertamax / Rp 250.000"></div>
+            </div>
+            <label>Keterangan</label>
+            <textarea id="laKet" rows="2" placeholder="Catatan kondisi unit / bengkel / SPBU..." required></textarea>
+            <button type="submit" class="btn btn-green">Simpan Log Armada</button>
+          </form>
+          <div id="logArmadaMsg"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Riwayat Log Armada Terbaru</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Tanggal</th><th>Unit</th><th>Jenis</th><th>Odometer</th><th>BBM</th><th>Keterangan</th><th>Petugas</th></tr></thead>
+              <tbody id="tbLogArmada"><tr><td colspan="7">Memuat...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2C. TUKAR SHIFT ANTAR PETUGAS -->
+      <div id="tab-tukar-shift" class="page-tab hidden">
+        <div class="panel">
+          <h2>🔄 Pengajuan Tukar Shift Antar-Petugas</h2>
+          <form id="formTukarShift">
+            <div class="row-2">
+              <div><label>Tanggal Shift</label><input id="tsTanggal" type="date" required></div>
+              <div><label>Rekan Pengganti</label><select id="tsRekan" required></select></div>
+            </div>
+            <label>Alasan Tukar Shift</label>
+            <textarea id="tsAlasan" rows="2" placeholder="Tuliskan alasan tukar shift..." required></textarea>
+            <button type="submit" class="btn btn-blue">Ajukan Tukar Shift</button>
+          </form>
+          <div id="tukarShiftMsg"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Daftar Pengajuan Tukar Shift</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Tanggal</th><th>Pemohon</th><th>Rekan</th><th>Alasan</th><th>Status</th></tr></thead>
+              <tbody id="tbTukarShift"><tr><td colspan="5">Memuat...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -834,6 +906,14 @@
             </table>
           </div>
 
+          <h3>Persetujuan Tukar Shift</h3>
+          <div class="table-wrap" style="margin-bottom:18px;">
+            <table>
+              <thead><tr><th>Tanggal</th><th>Pemohon</th><th>Rekan</th><th>Alasan</th><th>Status</th><th>Aksi</th></tr></thead>
+              <tbody id="tbAdminTukarShift"><tr><td colspan="6">Memuat...</td></tr></tbody>
+            </table>
+          </div>
+
           <h3>Log Presensi Terbaru</h3>
           <div class="table-wrap">
             <table>
@@ -900,6 +980,19 @@
           </div>
         </div>
       </div>
+
+      <!-- ADMIN 5: AUDIT LOG -->
+      <div id="tab-admin-audit" class="page-tab hidden">
+        <div class="panel">
+          <h2>🛡️ Audit Log Aktivitas Sistem</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Waktu</th><th>Aktor</th><th>Aksi</th><th>Detail</th></tr></thead>
+              <tbody id="tbAuditLog"><tr><td colspan="4">Memuat...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </main>
 
     <nav class="bottom-nav">
@@ -912,8 +1005,8 @@
   </section>
 
 <script>
-const SUPABASE_URL = 'https://pnshelmmdvkgdqzrmuex.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_z5cX--OdgT-q2Y1BoqbDCw_LZMNFsdK';
+const SUPABASE_URL = 'https://gzoohnykklyrdyijwpfg.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_fe3TaximCSS8eY4qi6FmUw_zjBUqscw';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const GPS_CONFIG = {
@@ -972,7 +1065,19 @@ function hitungHariCuti(tglMulai, tglSelesai) {
   return Math.max(1, diff);
 }
 
-async sinkronkanJatahCutiTahunan(petugasObj) {
+async function catatAudit(aksi, detail) {
+  try {
+    if (!currentUser) return;
+    await sb.from('audit_log').insert({
+      id_petugas: currentUser.id,
+      aktor: `${currentUser.nama} (${currentUser.role})`,
+      aksi,
+      detail
+    });
+  } catch (_) {}
+}
+
+async function sinkronkanJatahCutiTahunan(petugasObj) {
   if (!petugasObj || !petugasObj.id) return petugasObj;
   const tahunSekarang = new Date().getFullYear();
   const kuotaTahunan = Number(petugasObj.jatah_cuti_tahunan ?? petugasObj.jatah_cuti ?? 12);
@@ -1080,6 +1185,7 @@ el('formLogin').addEventListener('submit', async e => {
 
     currentUser = await sinkronkanJatahCutiTahunan(data);
     localStorage.setItem('psc119_user', JSON.stringify(currentUser));
+    await catatAudit('LOGIN', `Login sebagai ${currentUser.role}`);
     showMsg('loginMsg', '', true);
     await masukDashboard();
   } catch (err) {
@@ -1096,6 +1202,7 @@ function logout() {
   el('screenApp').classList.add('hidden');
   el('screenLogin').classList.remove('hidden');
   el('formLogin').reset();
+  pilihRoleLogin('PETUGAS');
 }
 
 function terapkanVisibilitasRole() {
@@ -1137,6 +1244,8 @@ async function masukDashboard() {
   if (!el('filterBulanJadwal').value) el('filterBulanJadwal').value = getCurrentMonthStr();
   if (!el('adminBulanJadwal').value) el('adminBulanJadwal').value = getCurrentMonthStr();
   if (!el('bulanRekapExport').value) el('bulanRekapExport').value = getCurrentMonthStr();
+  if (el('laTanggal') && !el('laTanggal').value) el('laTanggal').value = getTodayStr();
+  if (el('tsTanggal') && !el('tsTanggal').value) el('tsTanggal').value = getTodayStr();
 
   startClock();
   cekLokasi();
@@ -1145,7 +1254,7 @@ async function masukDashboard() {
 }
 
 function gantiTab(tab) {
-  if (tab === 'operan' && isAdminUser()) {
+  if (['operan', 'log-armada', 'tukar-shift'].includes(tab) && isAdminUser()) {
     tab = 'beranda';
   }
   document.querySelectorAll('.page-tab').forEach(sec => sec.classList.add('hidden'));
@@ -1158,6 +1267,8 @@ function gantiTab(tab) {
 
   if (tab === 'beranda') muatStatusBeranda();
   if (tab === 'operan') { muatDaftarPetugasDropdown(); muatOperan(); }
+  if (tab === 'log-armada') { muatLogArmada(); }
+  if (tab === 'tukar-shift') { muatDaftarPetugasDropdown(); muatTukarShift(); }
   if (tab === 'jadwal') muatJadwal();
   if (tab === 'riwayat') muatRiwayat();
   if (tab === 'pengajuan') { updateFormPengajuan(); muatPengajuanSaya(); }
@@ -1165,6 +1276,7 @@ function gantiTab(tab) {
   if (tab === 'admin-jadwal') muatAdminJadwal();
   if (tab === 'admin-rekap') muatAdminRekap();
   if (tab === 'admin-pengaturan') muatAdminPengaturan();
+  if (tab === 'admin-audit') muatAuditLog();
 }
 
 function startClock() {
@@ -1399,6 +1511,7 @@ el('kameraPresensi').addEventListener('change', async e => {
         menit_terlambat: menitTelat
       });
       if (error) throw error;
+      await catatAudit('PRESENSI_MASUK', `${currentJadwal.tanggal} (${statusAbsen})`);
       showMsg('presensiMsg', `Absen masuk tercatat (${statusAbsen}${menitTelat > 0 ? ` +${menitTelat} menit` : ''}).`, true);
     } else {
       const { error } = await sb.from('presensi').update({
@@ -1408,6 +1521,7 @@ el('kameraPresensi').addEventListener('change', async e => {
         koordinat_pulang: `${lastPos.latitude}, ${lastPos.longitude}`
       }).eq('id', currentPresensi.id);
       if (error) throw error;
+      await catatAudit('PRESENSI_PULANG', `${currentJadwal.tanggal}`);
       showMsg('presensiMsg', 'Absen pulang berhasil dicatat!', true);
     }
 
@@ -1438,14 +1552,19 @@ async function muatAmbulans() {
       `).join('')
       : '<div class="fleet-box">Tidak ada unit ambulans berstatus tersedia saat ini.</div>';
   }
+  if (el('laUnit')) {
+    el('laUnit').innerHTML = daftarAmbulans.map(u => `<option value="${u.nama_unit}">${u.nama_unit} (${u.tipe_ambulans || 'Advance'})</option>`).join('');
+  }
 }
 
 async function muatDaftarPetugasDropdown() {
   const { data } = await sb.from('petugas').select('id, nama, jabatan').eq('status', 'AKTIF').order('nama', { ascending: true });
-  el('opPenerima').innerHTML = (data || [])
+  const options = (data || [])
     .filter(p => p.id !== currentUser.id)
-    .map(p => `<option value="${p.nama}">${p.nama} (${p.jabatan || 'Petugas'})</option>`)
+    .map(p => `<option value="${p.nama}" data-id="${p.id}">${p.nama} (${p.jabatan || 'Petugas'})</option>`)
     .join('');
+  if (el('opPenerima')) el('opPenerima').innerHTML = options;
+  if (el('tsRekan')) el('tsRekan').innerHTML = options;
 }
 
 el('formOperan').addEventListener('submit', async e => {
@@ -1468,22 +1587,113 @@ el('formOperan').addEventListener('submit', async e => {
     catatan_kendala: el('opCatatan').value.trim()
   });
   if (error) return showMsg('operanMsg', error.message, false);
+  await catatAudit('OPERAN_SHIFT', `Serah terima shift ${el('opShift').value} ke ${el('opPenerima').value}`);
   showMsg('operanMsg', 'Laporan operan shift berhasil disimpan.', true);
   e.target.reset();
   muatOperan();
 });
 
+async function konfirmasiOperan(id) {
+  const { error } = await sb.from('operan_shift').update({
+    status_konfirmasi: 'DIKONFIRMASI',
+    waktu_konfirmasi: new Date().toISOString()
+  }).eq('id', id);
+  if (error) return showMsg('operanMsg', error.message, false);
+  await catatAudit('KONFIRMASI_OPERAN', `Operan ${id} dikonfirmasi`);
+  muatOperan();
+}
+
 async function muatOperan() {
   const { data } = await sb.from('operan_shift').select('*').order('waktu_laporan', { ascending: false }).limit(25);
-  el('tbOperan').innerHTML = (data || []).map(r => `
+  el('tbOperan').innerHTML = (data || []).map(r => {
+    const bisaKonfirm = r.status_konfirmasi !== 'DIKONFIRMASI' && String(r.petugas_menerima).toLowerCase() === String(currentUser.nama).toLowerCase();
+    return `
+      <tr>
+        <td>${String(r.waktu_laporan || '').slice(0, 16).replace('T', ' ')}</td>
+        <td><span class="pill">${r.shift}</span></td>
+        <td>${r.petugas_menyerahkan} → ${r.petugas_menerima}</td>
+        <td>${r.unit_ambulans || r.kondisi_ambulans || '-'}</td>
+        <td>
+          <span class="pill ${r.status_konfirmasi === 'DIKONFIRMASI' ? 'ok' : 'warn'}">${r.status_konfirmasi}</span>
+          ${bisaKonfirm ? `<br><button class="btn btn-green btn-sm" style="margin-top:4px;" onclick="konfirmasiOperan('${r.id}')">Terima Operan</button>` : ''}
+        </td>
+      </tr>
+    `;
+  }).join('') || '<tr><td colspan="5">Belum ada data operan.</td></tr>';
+}
+
+// LOG ARMADA
+el('formLogArmada').addEventListener('submit', async e => {
+  e.preventDefault();
+  const { error } = await sb.from('log_armada').insert({
+    tanggal: el('laTanggal').value,
+    unit: el('laUnit').value,
+    jenis: el('laJenis').value,
+    odometer: Number(el('laOdo').value || 0),
+    bbm: el('laBbm').value.trim(),
+    keterangan: el('laKet').value.trim(),
+    id_petugas: currentUser.id,
+    nama_petugas: currentUser.nama
+  });
+  if (error) return showMsg('logArmadaMsg', error.message, false);
+  await catatAudit('LOG_ARMADA', `${el('laJenis').value} unit ${el('laUnit').value}`);
+  showMsg('logArmadaMsg', 'Log armada berhasil disimpan.', true);
+  e.target.reset();
+  el('laTanggal').value = getTodayStr();
+  muatLogArmada();
+});
+
+async function muatLogArmada() {
+  const { data } = await sb.from('log_armada').select('*').order('created_at', { ascending: false }).limit(30);
+  el('tbLogArmada').innerHTML = (data || []).map(r => `
     <tr>
-      <td>${String(r.waktu_laporan || '').slice(0, 16).replace('T', ' ')}</td>
-      <td><span class="pill">${r.shift}</span></td>
-      <td>${r.petugas_menyerahkan} → ${r.petugas_menerima}</td>
-      <td>${r.unit_ambulans || r.kondisi_ambulans || '-'}</td>
-      <td><span class="pill warn">${r.status_konfirmasi}</span></td>
+      <td>${r.tanggal}</td>
+      <td><b>${r.unit}</b></td>
+      <td><span class="pill">${r.jenis}</span></td>
+      <td>${r.odometer || 0} km</td>
+      <td>${r.bbm || '-'}</td>
+      <td>${r.keterangan || '-'}</td>
+      <td>${r.nama_petugas || '-'}</td>
     </tr>
-  `).join('') || '<tr><td colspan="5">Belum ada data operan.</td></tr>';
+  `).join('') || '<tr><td colspan="7">Belum ada log armada.</td></tr>';
+}
+
+// TUKAR SHIFT
+el('formTukarShift').addEventListener('submit', async e => {
+  e.preventDefault();
+  const sel = el('tsRekan');
+  const opt = sel.options[sel.selectedIndex];
+  const rekanNama = sel.value;
+  const rekanId = opt ? opt.dataset.id : null;
+
+  const { error } = await sb.from('tukar_shift').insert({
+    tanggal: el('tsTanggal').value,
+    pemohon_id: currentUser.id,
+    pemohon_nama: currentUser.nama,
+    rekan_id: rekanId,
+    rekan_nama: rekanNama,
+    alasan: el('tsAlasan').value.trim(),
+    status: 'PENDING'
+  });
+  if (error) return showMsg('tukarShiftMsg', error.message, false);
+  await catatAudit('AJUKAN_TUKAR_SHIFT', `Tukar shift ${el('tsTanggal').value} dengan ${rekanNama}`);
+  showMsg('tukarShiftMsg', 'Pengajuan tukar shift berhasil dikirim.', true);
+  e.target.reset();
+  el('tsTanggal').value = getTodayStr();
+  muatTukarShift();
+});
+
+async function muatTukarShift() {
+  const { data } = await sb.from('tukar_shift').select('*').order('created_at', { ascending: false }).limit(25);
+  el('tbTukarShift').innerHTML = (data || []).map(r => `
+    <tr>
+      <td>${r.tanggal}</td>
+      <td>${r.pemohon_nama}</td>
+      <td>${r.rekan_nama}</td>
+      <td>${r.alasan || '-'}</td>
+      <td><span class="pill ${r.status === 'DISETUJUI' ? 'ok' : r.status === 'DITOLAK' ? 'bad' : 'warn'}">${r.status}</span></td>
+    </tr>
+  `).join('') || '<tr><td colspan="5">Belum ada pengajuan tukar shift.</td></tr>';
 }
 
 async function muatJadwal() {
@@ -1612,6 +1822,7 @@ el('formPengajuan').addEventListener('submit', async e => {
     });
     if (error) throw error;
 
+    await catatAudit('PENGAJUAN', `${jenis}: ${mulai} s/d ${selesai}`);
     showMsg('pengajuanMsg', 'Pengajuan berhasil dikirim.', true);
     e.target.reset();
     updateFormPengajuan();
@@ -1692,6 +1903,7 @@ async function simpanMediaInstansi() {
     if (dbErr) throw dbErr;
 
     terapkanBrandingInstansi();
+    await catatAudit('UPDATE_BRANDING', 'Memperbarui logo/foto instansi');
     showMsg('instansiMsg', 'Logo & foto instansi berhasil diperbarui.', true);
   } catch (err) {
     showMsg('instansiMsg', err.message, false);
@@ -1845,6 +2057,7 @@ el('formTambahPetugas').addEventListener('submit', async e => {
         error = resFb.error;
       }
       if (error) throw error;
+      await catatAudit('EDIT_PETUGAS', `Mengedit data petugas ${payload.nama}`);
       showMsg('adminPetugasMsg', `Data petugas "${payload.nama}" berhasil diperbarui.`, true);
       batalEditPetugas();
     } else {
@@ -1863,6 +2076,7 @@ el('formTambahPetugas').addEventListener('submit', async e => {
         error = resFb.error;
       }
       if (error) throw error;
+      await catatAudit('TAMBAH_PETUGAS', `Menambah petugas ${payload.nama} (${username})`);
       showMsg('adminPetugasMsg', `Petugas "${username}" berhasil ditambahkan.`, true);
       e.target.reset();
     }
@@ -1919,7 +2133,9 @@ function renderDaftarPetugasFiltered() {
 }
 
 async function toggleStatusPetugas(id, statusSaatIni) {
-  await sb.from('petugas').update({ status: statusSaatIni === 'AKTIF' ? 'NONAKTIF' : 'AKTIF' }).eq('id', id);
+  const nextStatus = statusSaatIni === 'AKTIF' ? 'NONAKTIF' : 'AKTIF';
+  await sb.from('petugas').update({ status: nextStatus }).eq('id', id);
+  await catatAudit('STATUS_PETUGAS', `Ubah status ${id} ke ${nextStatus}`);
   muatAdminPetugas();
 }
 
@@ -1949,11 +2165,7 @@ function isLintasHari(shift, jamMulai, jamSelesai) {
 
 function getLiburNasionalSet() {
   const raw = (el('jdwLiburNasional') ? el('jdwLiburNasional').value : '') || '';
-  return new Set(
-    raw.split(',')
-      .map(s => s.trim())
-      .filter(Boolean)
-  );
+  return new Set(raw.split(',').map(s => s.trim()).filter(Boolean));
 }
 
 async function muatAdminJadwal() {
@@ -2016,6 +2228,7 @@ el('formTambahJadwal').addEventListener('submit', async e => {
   }, { onConflict: 'id_petugas,tanggal' });
 
   if (error) return showMsg('adminJadwalMsg', error.message, false);
+  await catatAudit('SIMPAN_JADWAL', `${namaPetugas} - ${el('jdwTanggal').value}: ${shift}`);
   showMsg('adminJadwalMsg', 'Jadwal berhasil disimpan/diubah.', true);
   muatAdminJadwal();
 });
@@ -2053,55 +2266,35 @@ async function generateJadwalBulananOtomatis() {
 
     if (selectedShift === 'LIBUR') {
       rows.push({
-        id_petugas: sel.value,
-        nama_petugas: namaPetugas,
-        tanggal: tgl,
-        shift: 'LIBUR',
-        jam_mulai: '00:00',
-        jam_selesai: '00:00',
-        lintas_hari: false,
-        toleransi_menit: GPS_CONFIG.TOLERANSI_MENIT,
-        status: 'LIBUR'
+        id_petugas: sel.value, nama_petugas: namaPetugas, tanggal: tgl,
+        shift: 'LIBUR', jam_mulai: '00:00', jam_selesai: '00:00',
+        lintas_hari: false, toleransi_menit: GPS_CONFIG.TOLERANSI_MENIT, status: 'LIBUR'
       });
     } else if (rolePetugas === 'ADMIN' && selectedShift === 'OFFICE') {
       const isWeekendOrHoliday = dayOfWeek === 0 || dayOfWeek === 6 || liburNasSet.has(tgl);
       rows.push({
-        id_petugas: sel.value,
-        nama_petugas: namaPetugas,
-        tanggal: tgl,
+        id_petugas: sel.value, nama_petugas: namaPetugas, tanggal: tgl,
         shift: isWeekendOrHoliday ? 'LIBUR' : 'OFFICE',
         jam_mulai: isWeekendOrHoliday ? '00:00' : '08:00',
         jam_selesai: isWeekendOrHoliday ? '00:00' : '16:00',
-        lintas_hari: false,
-        toleransi_menit: GPS_CONFIG.TOLERANSI_MENIT,
+        lintas_hari: false, toleransi_menit: GPS_CONFIG.TOLERANSI_MENIT,
         status: isWeekendOrHoliday ? 'LIBUR' : 'BERTUGAS'
       });
     } else if (isMode12JamPetugas) {
       const slot = pola12Jam[(startOffset12Jam + (d - 1)) % pola12Jam.length];
       rows.push({
-        id_petugas: sel.value,
-        nama_petugas: namaPetugas,
-        tanggal: tgl,
-        shift: slot.shift,
-        jam_mulai: slot.mulai,
-        jam_selesai: slot.selesai,
-        lintas_hari: slot.lintas,
-        toleransi_menit: GPS_CONFIG.TOLERANSI_MENIT,
-        status: slot.status
+        id_petugas: sel.value, nama_petugas: namaPetugas, tanggal: tgl,
+        shift: slot.shift, jam_mulai: slot.mulai, jam_selesai: slot.selesai,
+        lintas_hari: slot.lintas, toleransi_menit: GPS_CONFIG.TOLERANSI_MENIT, status: slot.status
       });
     } else {
       const mulai = el('jdwMulai').value;
       const selesai = el('jdwSelesai').value;
       rows.push({
-        id_petugas: sel.value,
-        nama_petugas: namaPetugas,
-        tanggal: tgl,
-        shift: selectedShift,
-        jam_mulai: mulai,
-        jam_selesai: selesai,
+        id_petugas: sel.value, nama_petugas: namaPetugas, tanggal: tgl,
+        shift: selectedShift, jam_mulai: mulai, jam_selesai: selesai,
         lintas_hari: isLintasHari(selectedShift, mulai, selesai),
-        toleransi_menit: GPS_CONFIG.TOLERANSI_MENIT,
-        status: 'BERTUGAS'
+        toleransi_menit: GPS_CONFIG.TOLERANSI_MENIT, status: 'BERTUGAS'
       });
     }
   }
@@ -2109,6 +2302,7 @@ async function generateJadwalBulananOtomatis() {
   const { error } = await sb.from('jadwal').upsert(rows, { onConflict: 'id_petugas,tanggal' });
   if (error) return showMsg('adminJadwalMsg', error.message, false);
 
+  await catatAudit('GENERATE_JADWAL', `${namaPetugas} bulan ${bln} (${selectedShift})`);
   const infoPola = isMode12JamPetugas
     ? ' dengan pola 12 jam PPMMLL (2x Pagi, 2x Malam, 2x Libur)'
     : (rolePetugas === 'ADMIN' && selectedShift === 'OFFICE' ? ' dengan otomatis LIBUR pada Sabtu/Minggu & Libur Nasional' : '');
@@ -2119,6 +2313,7 @@ async function generateJadwalBulananOtomatis() {
 
 async function hapusJadwal(id) {
   await sb.from('jadwal').delete().eq('id', id);
+  await catatAudit('HAPUS_JADWAL', `Hapus jadwal ${id}`);
   muatAdminJadwal();
 }
 
@@ -2168,6 +2363,21 @@ async function muatAdminRekap() {
     `;
   }).join('') || '<tr><td colspan="7">Belum ada pengajuan.</td></tr>';
 
+  const { data: tsList } = await sb.from('tukar_shift').select('*').order('created_at', { ascending: false }).limit(20);
+  el('tbAdminTukarShift').innerHTML = (tsList || []).map(r => `
+    <tr>
+      <td>${r.tanggal}</td>
+      <td>${r.pemohon_nama}</td>
+      <td>${r.rekan_nama}</td>
+      <td>${r.alasan || '-'}</td>
+      <td><span class="pill ${r.status === 'DISETUJUI' ? 'ok' : r.status === 'DITOLAK' ? 'bad' : 'warn'}">${r.status}</span></td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-green btn-sm" onclick="ubahStatusTukarShift('${r.id}', 'DISETUJUI')">Setuju</button>
+        <button class="btn btn-sm" onclick="ubahStatusTukarShift('${r.id}', 'DITOLAK')">Tolak</button>
+      </td>
+    </tr>
+  `).join('') || '<tr><td colspan="6">Belum ada pengajuan tukar shift.</td></tr>';
+
   const { data: prs } = await sb.from('presensi').select('*, petugas(nama)').order('tanggal', { ascending: false }).limit(30);
   el('tbAdminPresensi').innerHTML = (prs || []).map(r => `
     <tr>
@@ -2213,7 +2423,26 @@ async function ubahStatusPengajuan(id, statusBaru) {
   }
 
   await sb.from('pengajuan').update({ status: statusBaru }).eq('id', id);
+  await catatAudit('APPROVAL_PENGAJUAN', `${item.nama_petugas} (${item.jenis_pengajuan}) -> ${statusBaru}`);
   muatAdminRekap();
+}
+
+async function ubahStatusTukarShift(id, statusBaru) {
+  await sb.from('tukar_shift').update({ status: statusBaru }).eq('id', id);
+  await catatAudit('APPROVAL_TUKAR_SHIFT', `Tukar shift ${id} -> ${statusBaru}`);
+  muatAdminRekap();
+}
+
+async function muatAuditLog() {
+  const { data } = await sb.from('audit_log').select('*').order('created_at', { ascending: false }).limit(50);
+  el('tbAuditLog').innerHTML = (data || []).map(r => `
+    <tr>
+      <td>${String(r.created_at || '').slice(0, 16).replace('T', ' ')}</td>
+      <td>${r.aktor || '-'}</td>
+      <td><span class="pill">${r.aksi}</span></td>
+      <td>${r.detail || '-'}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="4">Belum ada log aktivitas.</td></tr>';
 }
 
 function downloadCSV(filename, rows) {
@@ -2270,6 +2499,7 @@ el('formAturanPresensi').addEventListener('submit', async e => {
   GPS_CONFIG.TOLERANSI_MENIT = tol;
   GPS_CONFIG.RADIUS_METER = rad;
   el('badgeRoleTop').textContent = `${currentUser.role} • TOLERANSI ${GPS_CONFIG.TOLERANSI_MENIT}m`;
+  await catatAudit('UPDATE_ATURAN', `Toleransi ${tol}m, Radius ${rad}m`);
   showMsg('aturanMsg', `Aturan disimpan: Toleransi keterlambatan ${tol} menit & radius maksimal ${rad}m.`, true);
 });
 
@@ -2309,11 +2539,7 @@ el('formTambahAmbulans').addEventListener('submit', async e => {
   if (editId) {
     const existing = daftarAmbulans.find(x => String(x.id) === String(editId));
     const isTersedia = existing ? existing.tersedia !== false : true;
-    const payload = {
-      nama_unit: namaUnit,
-      tipe_ambulans: tipeAmb,
-      deskripsi: descAmb
-    };
+    const payload = { nama_unit: namaUnit, tipe_ambulans: tipeAmb, deskripsi: descAmb };
     let { error } = await sb.from('ambulans').update(payload).eq('id', editId);
     if (error && String(error.message || '').includes('tipe_ambulans')) {
       const resFallback = await sb.from('ambulans').update({
@@ -2323,28 +2549,21 @@ el('formTambahAmbulans').addEventListener('submit', async e => {
       error = resFallback.error;
     }
     if (error) return showMsg('ambulansMsg', error.message, false);
+    await catatAudit('EDIT_AMBULANS', `Edit ${namaUnit}`);
     showMsg('ambulansMsg', `Unit ambulans "${namaUnit}" (${tipeAmb}, status: ${isTersedia ? 'TERSEDIA' : 'TIDAK TERSEDIA'}) berhasil diperbarui.`, true);
     batalEditAmbulans();
   } else {
-    const payload = {
-      nama_unit: namaUnit,
-      tipe_ambulans: tipeAmb,
-      deskripsi: descAmb,
-      tersedia: true,
-      status: 'TERSEDIA'
-    };
+    const payload = { nama_unit: namaUnit, tipe_ambulans: tipeAmb, deskripsi: descAmb, tersedia: true, status: 'TERSEDIA' };
     let { error } = await sb.from('ambulans').insert(payload);
     if (error && String(error.message || '').includes('tipe_ambulans')) {
       const descGabung = `[${payload.tipe_ambulans}] ${payload.deskripsi}`.trim();
       const resFallback = await sb.from('ambulans').insert({
-        nama_unit: payload.nama_unit,
-        deskripsi: descGabung,
-        tersedia: true,
-        status: 'TERSEDIA'
+        nama_unit: payload.nama_unit, deskripsi: descGabung, tersedia: true, status: 'TERSEDIA'
       });
       error = resFallback.error;
     }
     if (error) return showMsg('ambulansMsg', error.message, false);
+    await catatAudit('TAMBAH_AMBULANS', `Tambah ${namaUnit}`);
     showMsg('ambulansMsg', 'Unit ambulans ditambahkan.', true);
     e.target.reset();
   }
@@ -2375,12 +2594,14 @@ function renderTabelAmbulansAdmin() {
 async function toggleAmbulans(id, tersediaSaatIni) {
   const next = !tersediaSaatIni;
   await sb.from('ambulans').update({ tersedia: next, status: next ? 'TERSEDIA' : 'TIDAK TERSEDIA' }).eq('id', id);
+  await catatAudit('STATUS_AMBULANS', `Ubah ${id} ke ${next ? 'TERSEDIA' : 'TIDAK TERSEDIA'}`);
   await muatAmbulans();
   renderTabelAmbulansAdmin();
 }
 
 async function hapusAmbulans(id) {
   await sb.from('ambulans').delete().eq('id', id);
+  await catatAudit('HAPUS_AMBULANS', `Hapus unit ${id}`);
   await muatAmbulans();
   renderTabelAmbulansAdmin();
 }
