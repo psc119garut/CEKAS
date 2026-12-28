@@ -1377,8 +1377,8 @@ el('formLogin').addEventListener('submit', async e => {
   el('btnLogin').disabled = true;
   showMsg('loginMsg', `Menghubungkan sebagai ${selectedRole}...`, true);
   try {
-    const { data: rows, error } = await sb.from('petugas').select('*').eq('username', u).limit(1);
-    if (error) throw new Error(error.message);
+    const { data: rows, error } = await sb.from('petugas').select('*').ilike('username', u).limit(1);
+    if (error) throw new Error(`Koneksi database gagal: ${error.message}`);
     const data = rows && rows[0];
     if (!data) throw new Error('Username tidak ditemukan.');
     if (String(data.status).toUpperCase() !== 'AKTIF') throw new Error('Akun tidak aktif.');
@@ -1513,7 +1513,7 @@ function startClock() {
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(now.getMinutes()).padStart(2, '0');
-    if (el('liveClock')) const ss = String(now.getSeconds()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
     if (el('liveClock')) el('liveClock').innerHTML = `${hh}:${mm}:${ss}<span>WIB</span>`;
     if (el('liveDate')) el('liveDate').textContent = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   };
@@ -2537,12 +2537,52 @@ el('formTambahAmbulans').addEventListener('submit', async e => {
 async function toggleAmbulans(id, cur) { await sb.from('ambulans').update({ tersedia: !cur, status: !cur?'TERSEDIA':'TIDAK TERSEDIA' }).eq('id', id); muatAdminPengaturan(); }
 async function hapusAmbulans(id) { await sb.from('ambulans').delete().eq('id', id); muatAdminPengaturan(); }
 
+
+let opUnitsState = [];
+function renderOpSelectedUnits() {
+  const box = el('opSelectedUnits');
+  if (!box) return;
+  box.innerHTML = opUnitsState.map((u, i) => `
+    <div class="fleet-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong>${u.nama}</strong>
+        <button type="button" class="btn btn-sm" style="background:var(--accent-red);" onclick="opUnitsState.splice(${i},1);renderOpSelectedUnits();">Hapus</button>
+      </div>
+      <div class="row-2">
+        <select onchange="opUnitsState[${i}].bbm=this.value" style="padding:5px;font-size:11px;"><option value="OK" ${u.bbm==='OK'?'selected':''}>BBM: OK</option><option value="KURANG" ${u.bbm==='KURANG'?'selected':''}>BBM: KURANG</option></select>
+        <select onchange="opUnitsState[${i}].o2=this.value" style="padding:5px;font-size:11px;"><option value="OK" ${u.o2==='OK'?'selected':''}>O2: OK</option><option value="PERLU_ISI" ${u.o2==='PERLU_ISI'?'selected':''}>O2: PERLU ISI</option></select>
+        <select onchange="opUnitsState[${i}].alkes=this.value" style="padding:5px;font-size:11px;"><option value="OK" ${u.alkes==='OK'?'selected':''}>Alkes: OK</option><option value="PERLU_CEK" ${u.alkes==='PERLU_CEK'?'selected':''}>Alkes: CEK</option></select>
+        <select onchange="opUnitsState[${i}].sirine=this.value" style="padding:5px;font-size:11px;"><option value="OK" ${u.sirine==='OK'?'selected':''}>Sirine: OK</option><option value="GANGGUAN" ${u.sirine==='GANGGUAN'?'selected':''}>Sirine: GANGGUAN</option></select>
+      </div>
+    </div>
+  `).join('') || '<div style="color:var(--text-muted);font-size:12px;">Belum ada unit ambulans dipilih.</div>';
+}
+function tambahUnitOperan() {
+  const nama = el('opPilihAmbulans').value;
+  if (!nama) return;
+  if (!opUnitsState.some(x => x.nama === nama)) {
+    opUnitsState.push({ nama, bbm: 'OK', o2: 'OK', alkes: 'OK', sirine: 'OK' });
+    renderOpSelectedUnits();
+  }
+}
+function isiAdminUploadPetugas(id, jenis) {
+  el('admBkPetugas').value = id;
+  el('admBkJenis').value = jenis;
+  el('admBkPetugas').scrollIntoView({ behavior: 'smooth' });
+}
+
 async function muatAuditLog() {
   const { data } = await sb.from('audit_log').select('*').order('created_at', { ascending: false }).limit(60);
   el('tbAuditLog').innerHTML = (data || []).map(r => `<tr><td>${String(r.created_at||'').slice(0,16).replace('T',' ')}</td><td>${r.aktor}</td><td><span class="pill">${r.aksi}</span></td><td>${r.detail||'-'}</td></tr>`).join('') || '<tr><td colspan="4">Kosong.</td></tr>';
 }
 
 
+
+
+document.addEventListener('DOMContentLoaded', () => {
+  el('roleBtnPetugas')?.addEventListener('click', () => pilihRoleLogin('PETUGAS'));
+  el('roleBtnAdmin')?.addEventListener('click', () => pilihRoleLogin('ADMIN'));
+});
 
 const saved = localStorage.getItem('cekas_user');
 if (saved) { try { currentUser = JSON.parse(saved); if (currentUser?.id) masukDashboard(); } catch (_) { localStorage.removeItem('cekas_user'); } }
