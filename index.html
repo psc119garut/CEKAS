@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>CEKAS 119 — Catatan Evaluasi Kinerja, Administrasi &amp; Siaga | PSC 119 Kabupaten Garut</title>
-  <script src="[https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2](https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2)"></script>
-  <script defer src="[https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js](https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js)"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
   <style>
     :root {
       --bg-base: #07111f;
@@ -561,7 +561,7 @@
       <!-- 1. BERANDA -->
       <div id="tab-beranda" class="page-tab">
         <div class="hero-profile">
-          <img id="heroAvatar" class="avatar" src="data:image/svg+xml;utf8,<svg xmlns='[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)' width='64' height='64'><rect width='64' height='64' fill='%2313253d'/><text x='32' y='40' fill='%2338bdf8' font-size='22' text-anchor='middle' font-family='sans-serif'>PSC</text></svg>" alt="Foto">
+          <img id="heroAvatar" class="avatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><rect width='64' height='64' fill='%2313253d'/><text x='32' y='40' fill='%2338bdf8' font-size='22' text-anchor='middle' font-family='sans-serif'>PSC</text></svg>" alt="Foto">
           <div style="min-width:0;">
             <p id="heroNama" class="hero-name">Personel PSC 119</p>
             <p id="heroJabatan" class="hero-role">Tim Ambulans</p>
@@ -1244,7 +1244,7 @@
   </section>
 
 <script>
-const SUPABASE_URL = '[https://pnshelmmdvkgdqzrmuex.supabase.co](https://pnshelmmdvkgdqzrmuex.supabase.co)';
+const SUPABASE_URL = 'https://pnshelmmdvkgdqzrmuex.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_z5cX--OdgT-q2Y1BoqbDCw_LZMNFsdK';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -1524,7 +1524,7 @@ function cekLokasi() {
 async function ensureFaceModels() {
   if (faceModelsLoaded || !window.faceapi) return false;
   try {
-    const MODEL_URL = '[https://justadudewhohacks.github.io/face-api.js/models](https://justadudewhohacks.github.io/face-api.js/models)';
+    const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
     await Promise.all([
       faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
       faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
@@ -2162,10 +2162,10 @@ async function muatPengajuanSaya() { const { data } = await sb.from('pengajuan')
 async function simpanFotoProfil() { const file = el('inputFotoProfil').files[0]; if (!file) return; const p = `profil/${currentUser.id}_${Date.now()}.jpg`; await sb.storage.from('psc119-media').upload(p, file); const url = sb.storage.from('psc119-media').getPublicUrl(p).data.publicUrl; await sb.from('petugas').update({ foto_profil: url }).eq('id', currentUser.id); currentUser.foto_profil = url; localStorage.setItem('cekas_user', JSON.stringify(currentUser)); el('heroAvatar').src = url; showMsg('profilMsg', 'Foto tersimpan.', true); }
 async function simpanMediaInstansi() { const logo = el('inputLogoInstansi').files[0], foto = el('inputFotoInstansi').files[0], upd = []; if (logo) { const p = `instansi/logo_${Date.now()}_${logo.name}`; await sb.storage.from('psc119-media').upload(p, logo); upd.push({ key:'logo_url', value:sb.storage.from('psc119-media').getPublicUrl(p).data.publicUrl }); } if (foto) { const p = `instansi/gedung_${Date.now()}_${foto.name}`; await sb.storage.from('psc119-media').upload(p, foto); upd.push({ key:'foto_instansi_url', value:sb.storage.from('psc119-media').getPublicUrl(p).data.publicUrl }); } if (upd.length) { await sb.from('app_settings').upsert(upd, { onConflict:'key' }); await muatAppSettings(); showMsg('instansiMsg', 'Tersimpan.', true); } }
 async function muatRingkasanBerkasProfil() { const { data } = await sb.from('dokumen_petugas').select('jenis_dokumen, nomor_dokumen, status_verifikasi').eq('id_petugas', currentUser.id).eq('status_verifikasi', 'VALID'); el('profilBerkasTervalidasi').innerHTML = (data||[]).map(d=>`<div class="fleet-box"><strong>${d.jenis_dokumen}</strong>${d.nomor_dokumen||'Tervalidasi'}</div>`).join('') || '<div class="fleet-box">Belum ada berkas tervalidasi.</div>'; }
-async function loadProvinsi() { if (el('ptProv').options.length > 1) return; try { const list = await (await fetch('[https://www.emsifa.com/api-wilayah-indonesia/api/provinces.json')).json](https://www.emsifa.com/api-wilayah-indonesia/api/provinces.json')).json)(); el('ptProv').innerHTML = '<option value="">Pilih...</option>' + list.map(p=>`<option value="${p.id}">${p.name}</option>`).join(''); } catch (_) {} }
-async function onProvChange() { const id = el('ptProv').value; if (!id) return; try { const list = await (await fetch(`[https://www.emsifa.com/api-wilayah-indonesia/api/regencies/$](https://www.emsifa.com/api-wilayah-indonesia/api/regencies/$){id}.json`)).json(); el('ptKab').innerHTML = '<option value="">Pilih...</option>' + list.map(k=>`<option value="${k.id}">${k.name}</option>`).join(''); } catch (_) {} }
-async function onKabChange() { const id = el('ptKab').value; if (!id) return; try { const list = await (await fetch(`[https://www.emsifa.com/api-wilayah-indonesia/api/districts/$](https://www.emsifa.com/api-wilayah-indonesia/api/districts/$){id}.json`)).json(); el('ptKec').innerHTML = '<option value="">Pilih...</option>' + list.map(c=>`<option value="${c.id}">${c.name}</option>`).join(''); } catch (_) {} }
-async function onKecChange() { const id = el('ptKec').value; if (!id) return; try { const list = await (await fetch(`[https://www.emsifa.com/api-wilayah-indonesia/api/villages/$](https://www.emsifa.com/api-wilayah-indonesia/api/villages/$){id}.json`)).json(); el('ptDesa').innerHTML = '<option value="">Pilih...</option>' + list.map(v=>`<option value="${v.id}">${v.name}</option>`).join(''); } catch (_) {} }
+async function loadProvinsi() { if (el('ptProv').options.length > 1) return; try { const list = await (await fetch('https://www.emsifa.com/api-wilayah-indonesia/api/provinces.json')).json(); el('ptProv').innerHTML = '<option value="">Pilih...</option>' + list.map(p=>`<option value="${p.id}">${p.name}</option>`).join(''); } catch (_) {} }
+async function onProvChange() { const id = el('ptProv').value; if (!id) return; try { const list = await (await fetch(`https://www.emsifa.com/api-wilayah-indonesia/api/regencies/${id}.json`)).json(); el('ptKab').innerHTML = '<option value="">Pilih...</option>' + list.map(k=>`<option value="${k.id}">${k.name}</option>`).join(''); } catch (_) {} }
+async function onKabChange() { const id = el('ptKab').value; if (!id) return; try { const list = await (await fetch(`https://www.emsifa.com/api-wilayah-indonesia/api/districts/${id}.json`)).json(); el('ptKec').innerHTML = '<option value="">Pilih...</option>' + list.map(c=>`<option value="${c.id}">${c.name}</option>`).join(''); } catch (_) {} }
+async function onKecChange() { const id = el('ptKec').value; if (!id) return; try { const list = await (await fetch(`https://www.emsifa.com/api-wilayah-indonesia/api/villages/${id}.json`)).json(); el('ptDesa').innerHTML = '<option value="">Pilih...</option>' + list.map(v=>`<option value="${v.id}">${v.name}</option>`).join(''); } catch (_) {} }
 
 async function muatAdminRekap() {
   const today = getTodayStr();
