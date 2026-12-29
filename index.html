@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>CEKAS 119 — Catatan Evaluasi Kinerja, Administrasi &amp; Siaga | PSC 119 Kabupaten Garut</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <script src="[https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2](https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2)"></script>
+  <script defer src="[https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js](https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js)"></script>
   <style>
     :root {
       --bg-base: #07111f;
@@ -350,9 +350,9 @@
     }
 
     .checkbox-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 8px; background: #081526; border: 1px solid var(--border);
-      border-radius: 12px; padding: 10px; max-height: 190px; overflow-y: auto;
+      border-radius: 12px; padding: 10px; max-height: 210px; overflow-y: auto;
     }
     .check-item {
       display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer;
@@ -365,8 +365,24 @@
     }
     .surat-preview h3 { color: #0f172a; margin: 0 0 8px; text-align: center; text-decoration: underline; }
 
-    /* ===== e-SPJ & CETAK DOKUMEN A4 (TERISOLASI) ===== */
-    .spj-doc-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+    /* ===== e-SPJ DINAMIS & CETAK SELEKTIF A4 ===== */
+    .spj-picker-box {
+      margin-top: 14px;
+      background: #081526;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .spj-picker-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .spj-picker-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .spj-doc-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
     .spj-doc-tab {
       border: 1px solid var(--border); background: var(--bg-card); color: var(--text-main);
       border-radius: 9px; padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
@@ -408,10 +424,14 @@
       body.spj-printing-only #spjPrintContainer {
         position: static !important; width: 100% !important; margin: 0 !important; padding: 0 !important;
       }
+      body.spj-printing-only [data-spj-doc] { display: none !important; }
+      body.spj-printing-only [data-spj-doc].spj-print-selected { display: block !important; }
       body.spj-printing-only .spj-page {
-        box-shadow: none !important; margin: 0 !important; page-break-after: always;
+        box-shadow: none !important; margin: 0 !important; page-break-after: always; break-after: page;
       }
-      body.spj-printing-only .spj-page:last-child { page-break-after: auto; }
+      body.spj-printing-only [data-spj-doc].spj-print-selected:last-child .spj-page {
+        page-break-after: auto; break-after: auto;
+      }
     }
 
     .bottom-nav {
@@ -541,7 +561,7 @@
       <!-- 1. BERANDA -->
       <div id="tab-beranda" class="page-tab">
         <div class="hero-profile">
-          <img id="heroAvatar" class="avatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><rect width='64' height='64' fill='%2313253d'/><text x='32' y='40' fill='%2338bdf8' font-size='22' text-anchor='middle' font-family='sans-serif'>PSC</text></svg>" alt="Foto">
+          <img id="heroAvatar" class="avatar" src="data:image/svg+xml;utf8,<svg xmlns='[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)' width='64' height='64'><rect width='64' height='64' fill='%2313253d'/><text x='32' y='40' fill='%2338bdf8' font-size='22' text-anchor='middle' font-family='sans-serif'>PSC</text></svg>" alt="Foto">
           <div style="min-width:0;">
             <p id="heroNama" class="hero-name">Personel PSC 119</p>
             <p id="heroJabatan" class="hero-role">Tim Ambulans</p>
@@ -1043,12 +1063,12 @@
         </div>
       </div>
 
-      <!-- ADMIN 3B: e-SPJ & PERJALANAN DINAS (FITUR BARU) -->
+      <!-- ADMIN 3B: e-SPJ DINAMIS & CETAK SELEKTIF -->
       <div id="tab-admin-spj" class="page-tab hidden">
         <div class="panel">
-          <h2>📄 Pengolahan e-SPJ &amp; Perjalanan Dinas (6 Dokumen A4)</h2>
+          <h2>📄 Pengolahan e-SPJ &amp; Perjalanan Dinas (Dinamis 1..N Pelaksana)</h2>
           <p style="color:var(--text-muted); font-size:12px; margin-top:-6px;">
-            Kelola Surat Tugas, SPD Depan, SPD Belakang, Visum, Kwitansi, dan Rekap SPJ dalam satu aplikasi CEKAS 119. Cetak terisolasi menggunakan <code>body.spj-printing-only</code>.
+            SPD Depan dan Kwitansi Perorangan otomatis dibuat sesuai jumlah petugas yang dicentang (1 orang = 1 set, 4 orang = 4 set). Centang dokumen yang ingin dicetak saja.
           </p>
           <form id="formSpjBuilder">
             <div class="row-3">
@@ -1073,28 +1093,45 @@
               <div><label>Penandatangan / Pejabat Berwenang</label><input id="spjPejabat" placeholder="Kepala PSC 119 Kab. Garut"></div>
             </div>
             <div class="row-3">
-              <div><label>Biaya Transport / BBM (Rp)</label><input id="spjBiayaTransport" type="number" min="0" value="0" oninput="spjRenderAllDocs()"></div>
-              <div><label>Uang Harian (Rp)</label><input id="spjBiayaHarian" type="number" min="0" value="0" oninput="spjRenderAllDocs()"></div>
-              <div><label>Penginapan / Lain-lain (Rp)</label><input id="spjBiayaLain" type="number" min="0" value="0" oninput="spjRenderAllDocs()"></div>
+              <div><label>Biaya Transport / BBM per Orang (Rp)</label><input id="spjBiayaTransport" type="number" min="0" value="0" oninput="spjRenderAllDocs()"></div>
+              <div><label>Uang Harian per Orang (Rp)</label><input id="spjBiayaHarian" type="number" min="0" value="0" oninput="spjRenderAllDocs()"></div>
+              <div><label>Penginapan / Lain-lain per Orang (Rp)</label><input id="spjBiayaLain" type="number" min="0" value="0" oninput="spjRenderAllDocs()"></div>
             </div>
-            <label>Pilih Personel Pelaksana (Bisa Lebih dari 1)</label>
+            <div class="spj-picker-head" style="margin-top:10px;">
+              <label style="margin:0;">Pilih Personel Pelaksana (1..N Orang)</label>
+              <div class="spj-picker-actions">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="spjSetAllPelaksana(true)">Pilih Semua</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="spjSetAllPelaksana(false)">Kosongkan</button>
+              </div>
+            </div>
             <div id="spjPelaksanaList" class="checkbox-grid">Memuat daftar petugas...</div>
             <div class="row-3" style="margin-top:10px;">
               <button type="submit" class="btn btn-green">💾 Simpan Arsip SPJ</button>
-              <button type="button" class="btn btn-blue" onclick="spjRenderAllDocs()">🔄 Perbarui 6 Dokumen</button>
-              <button type="button" class="btn btn-amber" onclick="spjPrintAllDocs()">🖨️ Cetak Semua Dokumen (A4)</button>
+              <button type="button" class="btn btn-blue" onclick="spjRenderAllDocs()">🔄 Generate Ulang Dokumen</button>
+              <button type="button" class="btn btn-amber" onclick="spjPrintSelectedDocs()">🖨️ Cetak Dokumen Terpilih</button>
             </div>
           </form>
           <div id="spjMsg"></div>
 
-          <div class="spj-doc-tabs" id="spjDocTabs">
-            <button type="button" class="spj-doc-tab active" data-doc="surat" onclick="spjSwitchDoc('surat')">1. Surat Tugas</button>
-            <button type="button" class="spj-doc-tab" data-doc="spd_depan" onclick="spjSwitchDoc('spd_depan')">2. SPD Depan</button>
-            <button type="button" class="spj-doc-tab" data-doc="spd_belakang" onclick="spjSwitchDoc('spd_belakang')">3. SPD Belakang</button>
-            <button type="button" class="spj-doc-tab" data-doc="visum" onclick="spjSwitchDoc('visum')">4. Visum</button>
-            <button type="button" class="spj-doc-tab" data-doc="kwitansi" onclick="spjSwitchDoc('kwitansi')">5. Kwitansi</button>
-            <button type="button" class="spj-doc-tab" data-doc="rekap" onclick="spjSwitchDoc('rekap')">6. Rekap SPJ</button>
+          <!-- Pemilih Dokumen Spesifik (Tidak Cetak Sekaligus) -->
+          <div class="spj-picker-box">
+            <div class="spj-picker-head">
+              <div>
+                <strong style="color:var(--accent-blue); font-size:13px;">☑️ Pilih Dokumen yang Akan Dicetak</strong>
+                <span id="spjSelectedCount" class="pill" style="margin-left:8px;">0 terpilih</span>
+              </div>
+              <div class="spj-picker-actions">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="spjToggleAllPrintDocs(true)">Centang Semua</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="spjToggleAllPrintDocs(false)">Hapus Centang</button>
+                <button type="button" class="btn btn-blue btn-sm" onclick="spjQuickPickGroup('kolektif')">Hanya Kolektif</button>
+                <button type="button" class="btn btn-blue btn-sm" onclick="spjQuickPickGroup('spd_depan')">Hanya SPD Depan</button>
+                <button type="button" class="btn btn-blue btn-sm" onclick="spjQuickPickGroup('kwitansi_person')">Hanya Kwitansi Perorangan</button>
+              </div>
+            </div>
+            <div id="spjDocCheckboxes" class="checkbox-grid" style="max-height:170px;"></div>
           </div>
+
+          <div class="spj-doc-tabs" id="spjDocTabs"></div>
 
           <div class="spj-sheet-wrap">
             <div id="spjPrintContainer"></div>
@@ -1207,7 +1244,7 @@
   </section>
 
 <script>
-const SUPABASE_URL = 'https://pnshelmmdvkgdqzrmuex.supabase.co';
+const SUPABASE_URL = '[https://pnshelmmdvkgdqzrmuex.supabase.co](https://pnshelmmdvkgdqzrmuex.supabase.co)';
 const SUPABASE_ANON_KEY = 'sb_publishable_z5cX--OdgT-q2Y1BoqbDCw_LZMNFsdK';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -1241,7 +1278,8 @@ let inlineDirtyDates = new Set();
 let faceModelsLoaded = false;
 let opUnitsState = [];
 let adminBerkasCache = [];
-let spjActiveDoc = 'surat';
+let spjActiveDocKey = 'surat';
+let spjPickedDocKeys = new Set(['surat']);
 let spjArsipCache = [];
 const OFFLINE_QUEUE_KEY = 'cekas_offline_queue_v1';
 
@@ -1486,7 +1524,7 @@ function cekLokasi() {
 async function ensureFaceModels() {
   if (faceModelsLoaded || !window.faceapi) return false;
   try {
-    const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
+    const MODEL_URL = '[https://justadudewhohacks.github.io/face-api.js/models](https://justadudewhohacks.github.io/face-api.js/models)';
     await Promise.all([
       faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
       faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
@@ -1663,13 +1701,13 @@ async function verifikasiBerkas(id, status) {
 async function salinPengingatBerkasWA() {
   const urgent = adminBerkasCache.filter(b => cekStatusKadaluarsa(b.tanggal_kadaluarsa).urgent);
   const txt = urgent.length ? `*Pengingat Berkas CEKAS 119*\n` + urgent.map(b => `- ${b.petugas?.nama||b.id_petugas}: ${b.jenis_dokumen}`).join('\n') : 'Tidak ada berkas H-30.';
-  try { await navigator.clipboard.writeText(txt.replace(/\\n/g, '\n')); } catch (_) {}
+  try { await navigator.clipboard.writeText(txt); } catch (_) {}
   showMsg('adminWaReminderMsg', 'Teks pengingat berkas disalin.', true);
 }
 async function salinPengingatSuratWA() {
   const { data } = await sb.from('surat_tugas_penerima').select('nama_petugas, status_baca, surat_tugas(nomor_surat)').neq('status_baca', 'DIKONFIRMASI').limit(25);
   const txt = (data||[]).length ? `*Pengingat Surat Tugas CEKAS 119*\n` + data.map(r => `- ${r.nama_petugas}: ${r.surat_tugas?.nomor_surat||'-'}`).join('\n') : 'Semua surat terkonfirmasi.';
-  try { await navigator.clipboard.writeText(txt.replace(/\\n/g, '\n')); } catch (_) {}
+  try { await navigator.clipboard.writeText(txt); } catch (_) {}
   showMsg('adminWaReminderMsg', 'Teks pengingat surat disalin.', true);
 }
 
@@ -1727,16 +1765,28 @@ async function konfirmasiSuratTugas(recId) {
   await muatNotifikasiDanPeringatan(); await muatSuratMasuk();
 }
 
-// ===== e-SPJ & 6 DOKUMEN A4 =====
+// ===== e-SPJ DINAMIS (1..N PELAKSANA) & CETAK SELEKTIF =====
 async function spjInitFormPetugas() {
+  const prevChecked = new Set(Array.from(document.querySelectorAll('.spj-cb:checked')).map(cb => String(cb.value)));
   const { data } = await sb.from('petugas').select('id, nama, jabatan, nik').eq('status', 'AKTIF').order('nama');
-  el('spjPelaksanaList').innerHTML = (data || []).map(p => `<label class="check-item"><input type="checkbox" class="spj-cb" value="${p.id}" data-nama="${p.nama}" data-jabatan="${p.jabatan||''}" data-nik="${p.nik||''}"> ${p.nama} (${p.jabatan||'Petugas'})</label>`).join('') || 'Kosong.';
+  el('spjPelaksanaList').innerHTML = (data || []).map(p => {
+    const chk = prevChecked.has(String(p.id)) ? 'checked' : '';
+    return `<label class="check-item"><input type="checkbox" class="spj-cb" value="${p.id}" data-nama="${p.nama}" data-jabatan="${p.jabatan||''}" data-nik="${p.nik||''}" ${chk} onchange="spjRenderAllDocs()"> ${p.nama} (${p.jabatan||'Petugas'})</label>`;
+  }).join('') || 'Kosong.';
+}
+function spjSetAllPelaksana(checked) {
+  document.querySelectorAll('.spj-cb').forEach(cb => { cb.checked = checked; });
+  spjRenderAllDocs();
 }
 function spjGetPayload() {
-  const pelaksana = Array.from(document.querySelectorAll('.spj-cb:checked')).map(cb => ({ id: cb.value, nama: cb.dataset.nama, jabatan: cb.dataset.jabatan, nik: cb.dataset.nik }));
+  const pelaksana = Array.from(document.querySelectorAll('.spj-cb:checked')).map(cb => ({
+    id: cb.value, nama: cb.dataset.nama, jabatan: cb.dataset.jabatan, nik: cb.dataset.nik
+  }));
   const transport = Number(el('spjBiayaTransport')?.value || 0);
   const harian = Number(el('spjBiayaHarian')?.value || 0);
   const lain = Number(el('spjBiayaLain')?.value || 0);
+  const perOrang = transport + harian + lain;
+  const total = perOrang * Math.max(1, pelaksana.length);
   return {
     nomor: el('spjNomor')?.value.trim() || '445/119/SPJ/DRAFT',
     tgl_berangkat: el('spjTglBerangkat')?.value || getTodayStr(),
@@ -1746,10 +1796,27 @@ function spjGetPayload() {
     status_tte: el('spjStatusTte')?.value || 'DRAFT',
     maksud: el('spjMaksud')?.value.trim() || 'Pelayanan operasional PSC 119',
     pejabat: el('spjPejabat')?.value.trim() || 'Kepala PSC 119 Kab. Garut',
-    transport, harian, lain, total: transport + harian + lain, pelaksana
+    transport, harian, lain, perOrang, total, pelaksana
   };
 }
 function fmtRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+function terbilangId(n) {
+  n = Math.floor(Number(n) || 0);
+  if (n === 0) return 'Nol Rupiah';
+  const sat = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
+  const spell = x => {
+    if (x < 12) return sat[x];
+    if (x < 20) return sat[x - 10] + ' Belas';
+    if (x < 100) return sat[Math.floor(x / 10)] + ' Puluh ' + spell(x % 10);
+    if (x < 200) return 'Seratus ' + spell(x - 100);
+    if (x < 1000) return sat[Math.floor(x / 100)] + ' Ratus ' + spell(x % 100);
+    if (x < 2000) return 'Seribu ' + spell(x - 1000);
+    if (x < 1e6) return spell(Math.floor(x / 1000)) + ' Ribu ' + spell(x % 1000);
+    if (x < 1e9) return spell(Math.floor(x / 1e6)) + ' Juta ' + spell(x % 1e6);
+    return spell(Math.floor(x / 1e9)) + ' Milyar ' + spell(x % 1e9);
+  };
+  return spell(n).replace(/\s+/g, ' ').trim() + ' Rupiah';
+}
 function spjKopHtml() {
   return `<div class="spj-kop"><div class="spj-kop-title"><div class="inst">PEMERINTAH KABUPATEN GARUT — DINAS KESEHATAN</div><div class="inst" style="font-size:14px;">PSC 119 KABUPATEN GARUT</div><div class="sub">Sistem Administrasi &amp; e-SPJ Terintegrasi CEKAS 119</div></div></div>`;
 }
@@ -1757,33 +1824,170 @@ function spjTteHtml(d) {
   if (d.status_tte !== 'TTE_AKTIF') return '<div class="spj-sig-space"></div>';
   return `<div style="margin:6px 0;"><span class="spj-tte-badge">✓ TTE AKTIF • ${d.nomor}</span></div>`;
 }
+
+function spjBuildDocList(d) {
+  const list = [];
+  const names = d.pelaksana.length
+    ? d.pelaksana.map((p, i) => `${i + 1}. ${p.nama} (${p.jabatan || '-'})`).join('<br>')
+    : '1. Personel PSC 119';
+
+  // 1. Surat Tugas (1 lembar)
+  list.push({
+    key: 'surat',
+    group: 'kolektif',
+    shortLabel: '1. Surat Tugas',
+    pickLabel: 'Surat Tugas (Kolektif)',
+    html: `<div class="spj-page">${spjKopHtml()}<div class="spj-doc-heading">SURAT TUGAS</div><div class="spj-doc-no">Nomor: ${d.nomor}</div><p>Yang bertanda tangan di bawah ini, <b>${d.pejabat}</b>, menugaskan:</p><div style="margin:8px 0 12px;">${names}</div><table class="spj-tbl"><tr><th style="width:28%;">Maksud Tugas</th><td>${d.maksud}</td></tr><tr><th>Tujuan / Lokasi</th><td>${d.tujuan} (${d.unit})</td></tr><tr><th>Waktu Pelaksanaan</th><td>${d.tgl_berangkat} s/d ${d.tgl_kembali}</td></tr></table><div class="spj-sig-grid"><div></div><div class="spj-sig-box">Garut, ${getTodayStr()}<br><b>${d.pejabat}</b>${spjTteHtml(d)}<div style="text-decoration:underline;font-weight:700;">${d.pejabat}</div></div></div></div>`
+  });
+
+  // 2. SPD Depan (N lembar sesuai jumlah pelaksana)
+  const spdTargets = d.pelaksana.length ? d.pelaksana : [{ id: '0', nama: 'Personel PSC 119', jabatan: '-', nik: '-' }];
+  spdTargets.forEach((p, idx) => {
+    list.push({
+      key: `spd_depan_${idx}`,
+      group: 'spd_depan',
+      shortLabel: `2. SPD Depan #${idx + 1}`,
+      pickLabel: `SPD Depan (${idx + 1}/${spdTargets.length}) — ${p.nama}`,
+      html: `<div class="spj-page">${spjKopHtml()}<div class="spj-doc-heading">SURAT PERJALANAN DINAS (SPD)</div><div class="spj-doc-no">Nomor: ${d.nomor} | Lembar ke-${idx + 1} dari ${spdTargets.length}</div><table class="spj-tbl"><tr><th style="width:32%;">1. Pejabat Berwenang</th><td>${d.pejabat}</td></tr><tr><th>2. Pelaksana Tugas</th><td><b>${p.nama}</b> (NIP/NIK: ${p.nik || '-'})</td></tr><tr><th>3. Jabatan</th><td>${p.jabatan || '-'}</td></tr><tr><th>4. Maksud Perjalanan</th><td>${d.maksud}</td></tr><tr><th>5. Alat Angkut</th><td>${d.unit}</td></tr><tr><th>6. Berangkat / Tujuan</th><td>Kab. Garut → ${d.tujuan}</td></tr><tr><th>7. Lamanya</th><td>${d.tgl_berangkat} s/d ${d.tgl_kembali}</td></tr></table><div class="spj-sig-grid"><div></div><div class="spj-sig-box">Dikeluarkan di Garut<br><b>${d.pejabat}</b>${spjTteHtml(d)}<div style="text-decoration:underline;font-weight:700;">${d.pejabat}</div></div></div></div>`
+    });
+  });
+
+  // 3. SPD Belakang (1 lembar)
+  list.push({
+    key: 'spd_belakang',
+    group: 'kolektif',
+    shortLabel: '3. SPD Belakang',
+    pickLabel: 'SPD Belakang (Kolektif)',
+    html: `<div class="spj-page">${spjKopHtml()}<div class="spj-doc-heading">RINCIAN PERJALANAN DINAS (HALAMAN BELAKANG)</div><table class="spj-tbl"><thead><tr><th>Uraian</th><th>Keterangan</th><th>Jumlah / Orang</th></tr></thead><tbody><tr><td>Transport / BBM</td><td>${d.unit}</td><td>${fmtRp(d.transport)}</td></tr><tr><td>Uang Harian</td><td>${d.tgl_berangkat} s/d ${d.tgl_kembali}</td><td>${fmtRp(d.harian)}</td></tr><tr><td>Penginapan / Lain-lain</td><td>${d.tujuan}</td><td>${fmtRp(d.lain)}</td></tr><tr><th colspan="2">Total per Orang</th><th>${fmtRp(d.perOrang)}</th></tr></tbody></table></div>`
+  });
+
+  // 4. Visum (1 lembar)
+  list.push({
+    key: 'visum',
+    group: 'kolektif',
+    shortLabel: '4. Visum',
+    pickLabel: 'Visum Hasil Kegiatan',
+    html: `<div class="spj-page">${spjKopHtml()}<div class="spj-doc-heading">VISUM / BUKTI PELAKSANAAN TUGAS</div><div class="spj-doc-no">Nomor: ${d.nomor}</div><p>Telah dilaksanakan penugasan <b>${d.maksud}</b> di <b>${d.tujuan}</b> pada tanggal <b>${d.tgl_berangkat}</b> s/d <b>${d.tgl_kembali}</b> menggunakan unit <b>${d.unit}</b>.</p><div style="margin:8px 0;"><b>Pelaksana:</b><br>${names}</div><div class="spj-sig-grid"><div class="spj-sig-box">Mengetahui Lokasi Tujuan<div class="spj-sig-space"></div>( ___________________ )</div><div class="spj-sig-box">Koordinator Pelaksana${spjTteHtml(d)}<div style="text-decoration:underline;font-weight:700;">${d.pelaksana[0]?.nama || 'Petugas'}</div></div></div></div>`
+  });
+
+  // 5. Kwitansi Kolektif (1 lembar)
+  list.push({
+    key: 'kwitansi_kolektif',
+    group: 'kolektif',
+    shortLabel: '5. Kwitansi Kolektif',
+    pickLabel: 'Kwitansi Kolektif (Daftar Terima)',
+    html: `<div class="spj-page">${spjKopHtml()}<div class="spj-doc-heading">DAFTAR TERIMA / KWITANSI KOLEKTIF</div><div class="spj-doc-no">Nomor: ${d.nomor}</div><table class="spj-tbl"><thead><tr><th>No</th><th>Nama Pelaksana</th><th>NIP/NIK</th><th>Jumlah</th></tr></thead><tbody>${spdTargets.map((p, i) => `<tr><td>${i + 1}</td><td>${p.nama}</td><td>${p.nik || '-'}</td><td>${fmtRp(d.perOrang)}</td></tr>`).join('')}<tr><th colspan="3">Total Keseluruhan</th><th>${fmtRp(d.total)}</th></tr></tbody></table><p>Terbilang: <em>${terbilangId(d.total)}</em></p></div>`
+  });
+
+  // 6. Kwitansi Perorangan (N lembar sesuai jumlah pelaksana)
+  spdTargets.forEach((p, idx) => {
+    list.push({
+      key: `kwitansi_person_${idx}`,
+      group: 'kwitansi_person',
+      shortLabel: `6. Kwitansi #${idx + 1}`,
+      pickLabel: `Kwitansi Perorangan (${idx + 1}/${spdTargets.length}) — ${p.nama}`,
+      html: `<div class="spj-page">${spjKopHtml()}<div class="spj-doc-heading">KWITANSI PERORANGAN</div><div class="spj-doc-no">Nomor: ${d.nomor} | a.n. ${p.nama}</div><table class="spj-tbl"><tr><th style="width:32%;">Sudah terima dari</th><td>Bendahara Pengeluaran PSC 119 Kab. Garut</td></tr><tr><th>Uang sejumlah</th><td><b>${fmtRp(d.perOrang)}</b> (${terbilangId(d.perOrang)})</td></tr><tr><th>Untuk pembayaran</th><td>Biaya perjalanan dinas: ${d.maksud} (${d.tujuan})</td></tr></table><div class="spj-sig-grid"><div class="spj-sig-box">Bendahara / BPP<div class="spj-sig-space"></div>( ___________________ )</div><div class="spj-sig-box">Yang Menerima${spjTteHtml(d)}<div style="text-decoration:underline;font-weight:700;">${p.nama}</div></div></div></div>`
+    });
+  });
+
+  // 7. Rekap SPJ (1 lembar)
+  list.push({
+    key: 'rekap',
+    group: 'kolektif',
+    shortLabel: '7. Rekap SPJ',
+    pickLabel: 'Rekapitulasi SPJ',
+    html: `<div class="spj-page">${spjKopHtml()}<div class="spj-doc-heading">REKAPITULASI SPJ PERJALANAN DINAS</div><table class="spj-tbl"><thead><tr><th>No. SPJ</th><th>Tujuan</th><th>Pelaksana</th><th>Status TTE</th><th>Total</th></tr></thead><tbody><tr><td>${d.nomor}</td><td>${d.tujuan}</td><td>${spdTargets.length} org</td><td>${d.status_tte}</td><td><b>${fmtRp(d.total)}</b></td></tr></tbody></table></div>`
+  });
+
+  return list;
+}
+
 function spjRenderAllDocs() {
   const d = spjGetPayload();
-  const names = d.pelaksana.length ? d.pelaksana.map((p, i) => `${i+1}. ${p.nama} (${p.jabatan||'-'})`).join('<br>') : '1. Personel PSC 119';
-  const docs = {
-    surat: `<div class="spj-page">${spjKopHtml()}<div class="spj-doc-heading">SURAT TUGAS</div><div class="spj-doc-no">Nomor: ${d.nomor}</div><p>Yang bertanda tangan di bawah ini, <b>${d.pejabat}</b>, menugaskan:</p><div style="margin:8px 0 12px;">${names}</div><table class="spj-tbl"><tr><th style="width:28%;">Maksud Tugas</th><td>${d.maksud}</td></tr><tr><th>Tujuan / Lokasi</th><td>${d.tujuan} (${d.unit})</td></tr><tr><th>Waktu Pelaksanaan</th><td>${d.tgl_berangkat} s/d ${d.tgl_kembali}</td></tr></table><div class="spj-sig-grid"><div></div><div class="spj-sig-box">Garut, ${getTodayStr()}<br><b>${d.pejabat}</b>${spjTteHtml(d)}<div style="text-decoration:underline;font-weight:700;">${d.pejabat}</div></div></div></div>`,
-    spd_depan: `<div class="spj-page">${spjKopHtml()}<div class="spj-doc-heading">SURAT PERJALANAN DINAS (SPD)</div><div class="spj-doc-no">Nomor: ${d.nomor}</div><table class="spj-tbl"><tr><th>1. Pejabat</th><td>${d.pejabat}</td></tr><tr><th>2. Pelaksana</th><td>${names}</td></tr><tr><th>3. Maksud</th><td>${d.maksud}</td></tr><tr><th>4. Alat Angkut</th><td>${d.unit}</td></tr><tr><th>5. Tempat Berangkat / Tujuan</th><td>Kab. Garut → ${d.tujuan}</td></tr><tr><th>6. Lamanya</th><td>${d.tgl_berangkat} s/d ${d.tgl_kembali}</td></tr></table></div>`,
-    spd_belakang: `<div class="spj-page">${spjKopHtml()}<div class="spj-doc-heading">RINCIAN PERJALANAN DINAS (HALAMAN BELAKANG)</div><table class="spj-tbl"><thead><tr><th>Uraian</th><th>Keterangan</th><th>Jumlah</th></tr></thead><tbody><tr><td>Transport / BBM</td><td>${d.unit}</td><td>${fmtRp(d.transport)}</td></tr><tr><td>Uang Harian</td><td>${d.tgl_berangkat} s/d ${d.tgl_kembali}</td><td>${fmtRp(d.harian)}</td></tr><tr><td>Penginapan / Lain-lain</td><td>${d.tujuan}</td><td>${fmtRp(d.lain)}</td></tr><tr><th colspan="2">Total</th><th>${fmtRp(d.total)}</th></tr></tbody></table></div>`,
-    visum: `<div class="spj-page">${spjKopHtml()}<div class="spj-doc-heading">VISUM / BUKTI PELAKSANAAN TUGAS</div><div class="spj-doc-no">Nomor: ${d.nomor}</div><p>Telah dilaksanakan penugasan <b>${d.maksud}</b> di <b>${d.tujuan}</b> pada tanggal <b>${d.tgl_berangkat}</b> s/d <b>${d.tgl_kembali}</b> menggunakan unit <b>${d.unit}</b>.</p><div class="spj-sig-grid"><div class="spj-sig-box">Mengetahui Lokasi Tujuan<div class="spj-sig-space"></div>( ___________________ )</div><div class="spj-sig-box">Pelaksana Tugas${spjTteHtml(d)}<div style="text-decoration:underline;font-weight:700;">${d.pelaksana[0]?.nama||'Petugas'}</div></div></div></div>`,
-    kwitansi: `<div class="spj-page">${spjKopHtml()}<div class="spj-doc-heading">KWITANSI / BUKTI PEMBAYARAN</div><div class="spj-doc-no">Nomor: ${d.nomor}</div><table class="spj-tbl"><tr><th>Sudah terima dari</th><td>Bendahara Pengeluaran PSC 119 Kab. Garut</td></tr><tr><th>Uang sejumlah</th><td><b>${fmtRp(d.total)}</b></td></tr><tr><th>Untuk pembayaran</th><td>Biaya perjalanan dinas: ${d.maksud} (${d.tujuan})</td></tr></table>${spjTteHtml(d)}</div>`,
-    rekap: `<div class="spj-page">${spjKopHtml()}<div class="spj-doc-heading">REKAPITULASI SPJ PERJALANAN DINAS</div><table class="spj-tbl"><thead><tr><th>No. SPJ</th><th>Tujuan</th><th>Pelaksana</th><th>Status TTE</th><th>Total</th></tr></thead><tbody><tr><td>${d.nomor}</td><td>${d.tujuan}</td><td>${d.pelaksana.length} org</td><td>${d.status_tte}</td><td><b>${fmtRp(d.total)}</b></td></tr></tbody></table></div>`
-  };
+  const docs = spjBuildDocList(d);
+  const validKeys = new Set(docs.map(x => x.key));
+
+  // Pertahankan centang yang masih ada; jika kosong, centang dokumen pertama
+  const nextPicked = new Set([...spjPickedDocKeys].filter(k => validKeys.has(k)));
+  if (!nextPicked.size && docs.length) nextPicked.add(docs[0].key);
+  spjPickedDocKeys = nextPicked;
+  if (!validKeys.has(spjActiveDocKey) && docs.length) spjActiveDocKey = docs[0].key;
+
+  // Render checkbox pemilih cetak
+  const cbBox = el('spjDocCheckboxes');
+  if (cbBox) {
+    cbBox.innerHTML = docs.map(doc => `
+      <label class="check-item">
+        <input type="checkbox" class="spj-doc-pick" value="${doc.key}" data-group="${doc.group}" ${spjPickedDocKeys.has(doc.key) ? 'checked' : ''} onchange="spjSyncPrintSelection()">
+        ${doc.pickLabel}
+      </label>
+    `).join('');
+  }
+
+  // Render tab preview
+  const tabsBox = el('spjDocTabs');
+  if (tabsBox) {
+    tabsBox.innerHTML = docs.map(doc => `
+      <button type="button" class="spj-doc-tab ${spjActiveDocKey === doc.key ? 'active' : ''}" data-doc="${doc.key}" onclick="spjSwitchDoc('${doc.key}')">${doc.shortLabel}</button>
+    `).join('');
+  }
+
+  // Render halaman dokumen
   const container = el('spjPrintContainer');
-  if (!container) return;
-  container.innerHTML = Object.entries(docs).map(([k, html]) => `<div class="${spjActiveDoc === k ? '' : 'hidden'}" data-spj-doc="${k}">${html}</div>`).join('');
+  if (container) {
+    container.innerHTML = docs.map(doc => `
+      <div class="${spjActiveDocKey === doc.key ? '' : 'hidden'} ${spjPickedDocKeys.has(doc.key) ? 'spj-print-selected' : ''}" data-spj-doc="${doc.key}" data-group="${doc.group}">
+        ${doc.html}
+      </div>
+    `).join('');
+  }
+
+  spjUpdateSelectedCount();
+}
+
+function spjSyncPrintSelection() {
+  const checked = new Set(Array.from(document.querySelectorAll('.spj-doc-pick:checked')).map(cb => cb.value));
+  spjPickedDocKeys = checked;
+  document.querySelectorAll('#spjPrintContainer > [data-spj-doc]').forEach(div => {
+    div.classList.toggle('spj-print-selected', checked.has(div.dataset.spjDoc));
+  });
+  spjUpdateSelectedCount();
+}
+function spjUpdateSelectedCount() {
+  if (el('spjSelectedCount')) el('spjSelectedCount').textContent = `${spjPickedDocKeys.size} terpilih`;
+}
+function spjToggleAllPrintDocs(checked) {
+  document.querySelectorAll('.spj-doc-pick').forEach(cb => { cb.checked = checked; });
+  spjSyncPrintSelection();
+}
+function spjQuickPickGroup(groupName) {
+  document.querySelectorAll('.spj-doc-pick').forEach(cb => { cb.checked = cb.dataset.group === groupName; });
+  spjSyncPrintSelection();
 }
 function spjSwitchDoc(docKey) {
-  spjActiveDoc = docKey;
+  spjActiveDocKey = docKey;
   document.querySelectorAll('#spjDocTabs .spj-doc-tab').forEach(b => b.classList.toggle('active', b.dataset.doc === docKey));
-  document.querySelectorAll('#spjPrintContainer > [data-spj-doc]').forEach(div => div.classList.toggle('hidden', div.dataset.spj-doc !== docKey));
+  document.querySelectorAll('#spjPrintContainer > [data-spj-doc]').forEach(div => div.classList.toggle('hidden', div.dataset.spjDoc !== docKey));
 }
-function spjPrintAllDocs() {
+function spjPrintSelectedDocs() {
   spjRenderAllDocs();
-  document.querySelectorAll('#spjPrintContainer > [data-spj-doc]').forEach(div => div.classList.remove('hidden'));
+  const selected = document.querySelectorAll('#spjPrintContainer > [data-spj-doc].spj-print-selected');
+  if (!selected.length) return showMsg('spjMsg', 'Centang minimal 1 dokumen untuk dicetak.', false);
+
+  const prevHidden = [];
+  document.querySelectorAll('#spjPrintContainer > [data-spj-doc]').forEach(div => {
+    prevHidden.push([div, div.classList.contains('hidden')]);
+    if (div.classList.contains('spj-print-selected')) div.classList.remove('hidden');
+  });
+
   document.body.classList.add('spj-printing-only');
   window.print();
-  setTimeout(() => { document.body.classList.remove('spj-printing-only'); spjSwitchDoc(spjActiveDoc); }, 400);
+  setTimeout(() => {
+    document.body.classList.remove('spj-printing-only');
+    prevHidden.forEach(([div, wasHidden]) => div.classList.toggle('hidden', wasHidden));
+  }, 400);
 }
+
 el('formSpjBuilder').addEventListener('submit', async e => {
   e.preventDefault();
   const d = spjGetPayload();
@@ -1795,7 +1999,7 @@ el('formSpjBuilder').addEventListener('submit', async e => {
   } catch (_) {
     spjArsipCache.unshift(row);
     localStorage.setItem('cekas_spj_local', JSON.stringify(spjArsipCache));
-    showMsg('spjMsg', `SPJ ${d.nomor} disimpan di arsip lokal (tabel spj_arsip belum dibuat/aktif).`, true);
+    showMsg('spjMsg', `SPJ ${d.nomor} disimpan di arsip lokal.`, true);
   }
   muatAdminSpj();
 });
@@ -1958,10 +2162,10 @@ async function muatPengajuanSaya() { const { data } = await sb.from('pengajuan')
 async function simpanFotoProfil() { const file = el('inputFotoProfil').files[0]; if (!file) return; const p = `profil/${currentUser.id}_${Date.now()}.jpg`; await sb.storage.from('psc119-media').upload(p, file); const url = sb.storage.from('psc119-media').getPublicUrl(p).data.publicUrl; await sb.from('petugas').update({ foto_profil: url }).eq('id', currentUser.id); currentUser.foto_profil = url; localStorage.setItem('cekas_user', JSON.stringify(currentUser)); el('heroAvatar').src = url; showMsg('profilMsg', 'Foto tersimpan.', true); }
 async function simpanMediaInstansi() { const logo = el('inputLogoInstansi').files[0], foto = el('inputFotoInstansi').files[0], upd = []; if (logo) { const p = `instansi/logo_${Date.now()}_${logo.name}`; await sb.storage.from('psc119-media').upload(p, logo); upd.push({ key:'logo_url', value:sb.storage.from('psc119-media').getPublicUrl(p).data.publicUrl }); } if (foto) { const p = `instansi/gedung_${Date.now()}_${foto.name}`; await sb.storage.from('psc119-media').upload(p, foto); upd.push({ key:'foto_instansi_url', value:sb.storage.from('psc119-media').getPublicUrl(p).data.publicUrl }); } if (upd.length) { await sb.from('app_settings').upsert(upd, { onConflict:'key' }); await muatAppSettings(); showMsg('instansiMsg', 'Tersimpan.', true); } }
 async function muatRingkasanBerkasProfil() { const { data } = await sb.from('dokumen_petugas').select('jenis_dokumen, nomor_dokumen, status_verifikasi').eq('id_petugas', currentUser.id).eq('status_verifikasi', 'VALID'); el('profilBerkasTervalidasi').innerHTML = (data||[]).map(d=>`<div class="fleet-box"><strong>${d.jenis_dokumen}</strong>${d.nomor_dokumen||'Tervalidasi'}</div>`).join('') || '<div class="fleet-box">Belum ada berkas tervalidasi.</div>'; }
-async function loadProvinsi() { if (el('ptProv').options.length > 1) return; try { const list = await (await fetch('https://www.emsifa.com/api-wilayah-indonesia/api/provinces.json')).json(); el('ptProv').innerHTML = '<option value="">Pilih...</option>' + list.map(p=>`<option value="${p.id}">${p.name}</option>`).join(''); } catch (_) {} }
-async function onProvChange() { const id = el('ptProv').value; if (!id) return; try { const list = await (await fetch(`https://www.emsifa.com/api-wilayah-indonesia/api/regencies/${id}.json`)).json(); el('ptKab').innerHTML = '<option value="">Pilih...</option>' + list.map(k=>`<option value="${k.id}">${k.name}</option>`).join(''); } catch (_) {} }
-async function onKabChange() { const id = el('ptKab').value; if (!id) return; try { const list = await (await fetch(`https://www.emsifa.com/api-wilayah-indonesia/api/districts/${id}.json`)).json(); el('ptKec').innerHTML = '<option value="">Pilih...</option>' + list.map(c=>`<option value="${c.id}">${c.name}</option>`).join(''); } catch (_) {} }
-async function onKecChange() { const id = el('ptKec').value; if (!id) return; try { const list = await (await fetch(`https://www.emsifa.com/api-wilayah-indonesia/api/villages/${id}.json`)).json(); el('ptDesa').innerHTML = '<option value="">Pilih...</option>' + list.map(v=>`<option value="${v.id}">${v.name}</option>`).join(''); } catch (_) {} }
+async function loadProvinsi() { if (el('ptProv').options.length > 1) return; try { const list = await (await fetch('[https://www.emsifa.com/api-wilayah-indonesia/api/provinces.json')).json](https://www.emsifa.com/api-wilayah-indonesia/api/provinces.json')).json)(); el('ptProv').innerHTML = '<option value="">Pilih...</option>' + list.map(p=>`<option value="${p.id}">${p.name}</option>`).join(''); } catch (_) {} }
+async function onProvChange() { const id = el('ptProv').value; if (!id) return; try { const list = await (await fetch(`[https://www.emsifa.com/api-wilayah-indonesia/api/regencies/$](https://www.emsifa.com/api-wilayah-indonesia/api/regencies/$){id}.json`)).json(); el('ptKab').innerHTML = '<option value="">Pilih...</option>' + list.map(k=>`<option value="${k.id}">${k.name}</option>`).join(''); } catch (_) {} }
+async function onKabChange() { const id = el('ptKab').value; if (!id) return; try { const list = await (await fetch(`[https://www.emsifa.com/api-wilayah-indonesia/api/districts/$](https://www.emsifa.com/api-wilayah-indonesia/api/districts/$){id}.json`)).json(); el('ptKec').innerHTML = '<option value="">Pilih...</option>' + list.map(c=>`<option value="${c.id}">${c.name}</option>`).join(''); } catch (_) {} }
+async function onKecChange() { const id = el('ptKec').value; if (!id) return; try { const list = await (await fetch(`[https://www.emsifa.com/api-wilayah-indonesia/api/villages/$](https://www.emsifa.com/api-wilayah-indonesia/api/villages/$){id}.json`)).json(); el('ptDesa').innerHTML = '<option value="">Pilih...</option>' + list.map(v=>`<option value="${v.id}">${v.name}</option>`).join(''); } catch (_) {} }
 
 async function muatAdminRekap() {
   const today = getTodayStr();
