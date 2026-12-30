@@ -181,7 +181,6 @@
     .surat-preview { background: #ffffff; color: #0f172a; border-radius: 12px; padding: 20px; margin-top: 14px; font-size: 13px; }
     .surat-preview h3 { color: #0f172a; margin: 0 0 8px; text-align: center; text-decoration: underline; }
 
-    /* Laporan Cetak Resmi */
     .report-sheet {
       margin-top: 14px; background: #ffffff; color: #0f172a; border-radius: 12px;
       padding: 20px; border: 1px solid #cbd5e1;
@@ -192,8 +191,8 @@
     }
     .report-kop h4 { margin: 0; font-size: 15px; text-transform: uppercase; color: #0f172a; }
     .report-kop p { margin: 2px 0 0; font-size: 11px; color: #334155; }
-    .report-table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 8px; }
-    .report-table th, .report-table td { border: 1px solid #334155; padding: 5px 6px; color: #0f172a; text-align: left; }
+    .report-table { width: 100%; border-collapse: collapse; font-size: 10.5px; margin-top: 8px; }
+    .report-table th, .report-table td { border: 1px solid #334155; padding: 4px 5px; color: #0f172a; text-align: left; }
     .report-table th { background: #e2e8f0; font-weight: 700; }
 
     @media print {
@@ -617,7 +616,31 @@
         </div>
 
         <div class="panel">
-          <h2>🪪 Verifikasi Berkas &amp; Peringatan H-30</h2>
+          <h2>🪪 Verifikasi Berkas &amp; Unggah Berkas oleh Admin</h2>
+          <form id="formAdminUploadBerkas" style="margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border);">
+            <div class="row-4">
+              <div><label>Pilih Pegawai</label><select id="admBkPetugas" required></select></div>
+              <div>
+                <label>Jenis Berkas</label>
+                <select id="admBkJenis" required>
+                  <option value="KTP">KTP</option><option value="SIM">SIM</option><option value="NPWP">NPWP</option>
+                  <option value="SERTIFIKAT_PELATIHAN">Sertifikat Pelatihan</option><option value="STR">STR</option>
+                  <option value="SIP">SIP</option><option value="SK">SK</option><option value="PENJAMIN_KESEHATAN">Penjamin Kesehatan</option>
+                  <option value="REKENING_BANK">Rekening Bank</option>
+                </select>
+              </div>
+              <div><label>Masa Berlaku</label><select id="admBkMasaTipe" onchange="toggleMasaBerlakuBerkas('admBk')"><option value="TERTENTU">Ada Tanggal Kadaluarsa</option><option value="SEUMUR_HIDUP">Seumur Hidup</option></select></div>
+              <div><label>Tanggal Kadaluarsa</label><input id="admBkKadaluarsa" type="date"></div>
+            </div>
+            <div class="row-3">
+              <div><label>Nomor Dokumen</label><input id="admBkNomor"></div>
+              <div><label>Keterangan / Pelatihan</label><input id="admBkPelatihan"></div>
+              <div><label>File (PDF/JPG/PNG)</label><input id="admBkFile" type="file" accept="image/*,.pdf" required></div>
+            </div>
+            <button id="btnAdminUploadBerkas" type="submit" class="btn btn-green">Unggah &amp; Validasi Berkas Pegawai</button>
+          </form>
+          <div id="adminUploadBerkasMsg"></div>
+
           <div class="row-3" style="margin-bottom:10px;">
             <div><label>Filter Status Berkas</label><select id="filterBerkasAdmin" onchange="renderAdminBerkasFiltered()"><option value="ALL">Semua Berkas</option><option value="URGENT">H-30 / Kadaluarsa</option><option value="MENUNGGU">Menunggu Verifikasi</option><option value="VALID">Valid</option><option value="DITOLAK">Ditolak</option></select></div>
             <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-blue" style="margin-top:0;" onclick="salinPengingatBerkasWA()">📋 Salin Pengingat H-30 (WA)</button></div>
@@ -693,6 +716,18 @@
             </div>
           </div>
 
+          <div id="rekapVisualSummary" class="row-4" style="margin:12px 0;"></div>
+          <div id="rekapChartsWrap" class="row-2" style="margin-bottom:12px;">
+            <div class="fleet-box" style="background:#081526;padding:12px;">
+              <strong style="font-size:12px;color:#38bdf8;">📈 Grafik Rekap (Ketepatan / Aktivitas)</strong>
+              <canvas id="chartRekapUtama" height="170" style="width:100%;margin-top:8px;"></canvas>
+            </div>
+            <div class="fleet-box" style="background:#081526;padding:12px;">
+              <strong style="font-size:12px;color:#2dd4bf;">📊 Distribusi Shift / Status Konfirmasi</strong>
+              <canvas id="chartRekapDistribusi" height="170" style="width:100%;margin-top:8px;"></canvas>
+            </div>
+          </div>
+
           <div id="reportPrintArea"></div>
 
           <div class="row-2" style="margin:16px 0;">
@@ -717,9 +752,19 @@
       <!-- ADMIN 5: AMBULANS & ATURAN -->
       <div id="tab-admin-pengaturan" class="page-tab hidden">
         <div class="panel">
-          <h2>⚙️ Toleransi Keterlambatan &amp; Radius GPS</h2>
+          <h2>⚙️ Toleransi Keterlambatan, Radius GPS &amp; Aturan Pulang</h2>
           <form id="formAturanPresensi">
-            <div class="row-2"><div><label>Toleransi (Menit)</label><input id="cfgToleransi" type="number" min="0" value="10" required></div><div><label>Radius GPS (Meter)</label><input id="cfgRadius" type="number" min="10" max="100" value="100" required></div></div>
+            <div class="row-3">
+              <div><label>Toleransi (Menit)</label><input id="cfgToleransi" type="number" min="0" value="10" required></div>
+              <div><label>Radius GPS (Meter)</label><input id="cfgRadius" type="number" min="10" max="100" value="100" required></div>
+              <div>
+                <label>Aturan Absen Pulang</label>
+                <select id="cfgModePulang">
+                  <option value="FLEKSIBEL">Fleksibel (Catat Pulang Cepat)</option>
+                  <option value="KETAT">Ketat (Blokir Sebelum Jam Selesai)</option>
+                </select>
+              </div>
+            </div>
             <button type="submit" class="btn btn-blue">Simpan Aturan</button>
           </form>
           <div id="aturanMsg"></div>
@@ -757,8 +802,8 @@ const SUPABASE_URL = 'https://pnshelmmdvkgdqzrmuex.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_z5cX--OdgT-q2Y1BoqbDCw_LZMNFsdK';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-const GPS_CONFIG = { LAT: -7.192521673390558, LNG: 107.89931512317597, RADIUS_METER: 100, TOLERANSI_MENIT: 10 };
-let appSettings = { nama_aplikasi: 'CEKAS — PSC 119 GARUT', nama_instansi: 'PSC 119 DINKES KAB. GARUT', toleransi_menit_terlambat: 10, gps_radius_meter: 100, logo_url: '', foto_instansi_url: '' };
+const GPS_CONFIG = { LAT: -7.192521673390558, LNG: 107.89931512317597, RADIUS_METER: 100, TOLERANSI_MENIT: 10, MODE_PULANG: 'FLEKSIBEL' };
+let appSettings = { nama_aplikasi: 'CEKAS — PSC 119 GARUT', nama_instansi: 'PSC 119 DINKES KAB. GARUT', toleransi_menit_terlambat: 10, gps_radius_meter: 100, mode_absen_pulang: 'FLEKSIBEL', logo_url: '', foto_instansi_url: '' };
 let currentUser = null, currentJadwal = null, currentPresensi = null, statusHariIni = { sudahMasuk: false, sudahPulang: false }, lastPos = null;
 let daftarAmbulans = [], daftarPetugasAdmin = [], daftarPengajuanAdmin = [], daftarTukarShiftAdmin = [];
 let inlineJadwalRows = [], inlineEditingDates = new Set(), faceModelsLoaded = false, opUnitsState = [], adminBerkasCache = [];
@@ -844,6 +889,7 @@ async function muatAppSettings() {
   if (data?.length) data.forEach(row => { appSettings[row.key] = row.value; });
   const tol = Number(appSettings.toleransi_menit_terlambat); if (!Number.isNaN(tol) && tol >= 0) GPS_CONFIG.TOLERANSI_MENIT = tol;
   const rad = Number(appSettings.gps_radius_meter); if (!Number.isNaN(rad) && rad > 0 && rad <= 100) GPS_CONFIG.RADIUS_METER = rad;
+  if (appSettings.mode_absen_pulang) GPS_CONFIG.MODE_PULANG = String(appSettings.mode_absen_pulang).toUpperCase();
   terapkanBrandingInstansi();
 }
 function terapkanBrandingInstansi() {
@@ -950,7 +996,7 @@ function gantiTab(tab) {
   if (tab === 'jadwal') muatJadwal();
   if (tab === 'riwayat') muatRiwayat();
   if (tab === 'pengajuan') { refreshCurrentUserFromDB(); updateFormPengajuan(); muatPengajuanSaya(); }
-  if (tab === 'admin-petugas') { loadProvinsi(); muatAdminPetugas(); muatAdminBerkas(); muatRekapBerkasPegawai(); }
+  if (tab === 'admin-petugas') { loadProvinsi(); muatAdminPetugas(); muatAdminBerkas(); muatRekapBerkasPegawai(); muatDropdownAdminUploadBerkas(); }
   if (tab === 'admin-jadwal') muatAdminJadwal();
   if (tab === 'admin-surat') { muatFormSuratPenerima(); muatAdminSurat(); }
   if (tab === 'admin-rekap') muatAdminRekap();
@@ -995,6 +1041,29 @@ async function extractFaceDescriptorFromFile(file) {
 }
 function euclideanDistance(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += (a[i] - b[i]) ** 2; return Math.sqrt(s); }
 
+function parseJamMenit(val) {
+  if (!val) return null;
+  const m = String(val).match(/(\d{2}):(\d{2})/);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+function fmtMenitKeJam(mins) {
+  if (mins == null || Number.isNaN(mins)) return '-';
+  const h = Math.floor(mins / 60), mm = Math.round(mins % 60);
+  return `${String(h).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+}
+function sudahLewatJamSelesai(jadwal) {
+  if (!jadwal?.jam_selesai) return true;
+  const endMin = parseJamMenit(jadwal.jam_selesai);
+  if (endMin == null) return true;
+  const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+  const startMin = parseJamMenit(jadwal.jam_mulai) ?? 0;
+  if (jadwal.lintas_hari || endMin < startMin) {
+    // Shift lintas hari: boleh pulang jika sudah lewat jam_selesai pagi atau masih di rentang malam setelah jam_mulai
+    return nowMin >= endMin && nowMin < startMin;
+  }
+  return nowMin >= endMin;
+}
+
 async function muatStatusBeranda() {
   const today = getTodayStr();
   const { data: jdw } = await sb.from('jadwal').select('*').eq('id_petugas', currentUser.id).eq('tanggal', today).limit(1);
@@ -1016,6 +1085,9 @@ function mulaiAksiPresensi() {
   if (!currentUser.foto_profil) return showMsg('presensiMsg', 'Wajib unggah Foto Profil di menu Profil dulu.', false);
   if (!currentJadwal || String(currentJadwal.shift).toUpperCase() === 'LIBUR') return showMsg('presensiMsg', 'Tidak ada jadwal aktif hari ini.', false);
   if (statusHariIni.sudahPulang) return showMsg('presensiMsg', 'Presensi hari ini sudah lengkap.', true);
+  if (statusHariIni.sudahMasuk && GPS_CONFIG.MODE_PULANG === 'KETAT' && !sudahLewatJamSelesai(currentJadwal)) {
+    return showMsg('presensiMsg', `Absen pulang baru bisa dilakukan setelah jam kerja selesai (${currentJadwal.jam_selesai} WIB).`, false);
+  }
   el('kameraPresensi').click();
 }
 el('kameraPresensi').addEventListener('change', async e => {
@@ -1036,9 +1108,12 @@ el('kameraPresensi').addEventListener('change', async e => {
       if (error) throw error;
       await catatAudit('PRESENSI_MASUK', currentJadwal.tanggal); showMsg('presensiMsg', 'Absen masuk tercatat.', true);
     } else {
-      const { error } = await sb.from('presensi').update({ jam_pulang: new Date().toISOString(), foto_pulang: fotoUrl, status_pulang: 'SUDAH PULANG' }).eq('id', currentPresensi.id);
+      const pulangCepat = !sudahLewatJamSelesai(currentJadwal);
+      const statusPulang = pulangCepat ? 'PULANG CEPAT' : 'SUDAH PULANG';
+      const { error } = await sb.from('presensi').update({ jam_pulang: new Date().toISOString(), foto_pulang: fotoUrl, status_pulang: statusPulang }).eq('id', currentPresensi.id);
       if (error) throw error;
-      await catatAudit('PRESENSI_PULANG', currentJadwal.tanggal); showMsg('presensiMsg', 'Absen pulang tercatat.', true);
+      await catatAudit('PRESENSI_PULANG', `${currentJadwal.tanggal} (${statusPulang})`);
+      showMsg('presensiMsg', pulangCepat ? 'Absen pulang tercatat dengan status PULANG CEPAT.' : 'Absen pulang tercatat.', true);
     }
     await muatStatusBeranda();
   } catch (err) { showMsg('presensiMsg', err.message, false); }
@@ -1081,6 +1156,37 @@ async function muatBerkasSaya() {
     return `<tr><td><b>${b.jenis_dokumen}</b></td><td>${b.nomor_dokumen||'-'}<br><span style="color:var(--text-muted)">${b.nama_pelatihan||''}</span></td><td>${b.seumur_hidup?'Seumur Hidup':(b.tanggal_kadaluarsa||'-')}</td><td><span class="pill ${exp.cls}">${exp.label}</span></td><td><span class="pill ${vCls}">${b.status_verifikasi}</span></td><td><a href="${b.file_url}" target="_blank" style="color:var(--accent-blue)">Lihat File</a></td></tr>`;
   }).join('') || '<tr><td colspan="6">Belum ada berkas.</td></tr>';
 }
+
+async function muatDropdownAdminUploadBerkas() {
+  const { data } = await sb.from('petugas').select('id, nama, jabatan').eq('status', 'AKTIF').order('nama');
+  if (el('admBkPetugas')) el('admBkPetugas').innerHTML = (data||[]).map(p=>`<option value="${p.id}">${p.nama} (${p.jabatan||'Petugas'})</option>`).join('');
+}
+el('formAdminUploadBerkas')?.addEventListener('submit', async e => {
+  e.preventDefault();
+  await withSubmitLock('admUploadBerkas', 'btnAdminUploadBerkas', async () => {
+    try {
+      const idPetugas = el('admBkPetugas').value, jenis = el('admBkJenis').value, file = el('admBkFile').files[0];
+      if (!idPetugas || !file) throw new Error('Pilih pegawai dan file berkas.');
+      const isLifetime = el('admBkMasaTipe')?.value === 'SEUMUR_HIDUP';
+      const tglExp = isLifetime ? null : (el('admBkKadaluarsa').value || null);
+      const path = `dokumen-petugas/${idPetugas}/${Date.now()}_${file.name}`;
+      const { error: upErr } = await sb.storage.from('psc119-media').upload(path, file);
+      if (upErr) throw upErr;
+      const fileUrl = sb.storage.from('psc119-media').getPublicUrl(path).data.publicUrl;
+      const { error } = await sb.from('dokumen_petugas').insert({
+        id_petugas: idPetugas, jenis_dokumen: jenis, nomor_dokumen: el('admBkNomor').value.trim(),
+        nama_pelatihan: el('admBkPelatihan').value.trim(), tanggal_kadaluarsa: tglExp, seumur_hidup: isLifetime,
+        client_request_id: makeClientRequestId('ADMDOC'), file_url: fileUrl,
+        status_verifikasi: 'VALID', verified_by: currentUser.nama, verified_at: new Date().toISOString()
+      });
+      if (error) throw error;
+      await catatAudit('ADMIN_UPLOAD_BERKAS', `${jenis} -> ${idPetugas}`);
+      showMsg('adminUploadBerkasMsg', 'Berkas berhasil diunggah & divalidasi.', true);
+      e.target.reset(); toggleMasaBerlakuBerkas('admBk');
+      await muatAdminBerkas(); await muatRekapBerkasPegawai();
+    } catch (err) { showMsg('adminUploadBerkasMsg', err.message, false); }
+  });
+});
 
 async function muatAdminBerkas() {
   const [{ data }, { data: allPts }] = await Promise.all([sb.from('dokumen_petugas').select('*').order('tanggal_kadaluarsa', { ascending: true }), sb.from('petugas').select('id, nama, jabatan').eq('status', 'AKTIF').order('nama')]);
@@ -1179,24 +1285,197 @@ function cetakLaporanRekapBerkas() {
   const area = el('reportPrintArea');
   if (!area) return;
   area.innerHTML = `<div class="report-sheet"><div class="report-kop"><div><h4>Rekap Kelengkapan Berkas Pegawai</h4><p>PSC 119 Dinkes Kab. Garut • Tanggal: ${getTodayStr()}</p></div></div><table class="report-table"><thead><tr><th>Pegawai</th><th>Wajib</th><th>KTP</th><th>SIM</th><th>NPWP</th><th>Sertifikat</th><th>STR/SIP/SK</th><th>BPJS/Bank</th></tr></thead><tbody>${rekapBerkasRowsCache.map(r => `<tr><td><b>${r.nama}</b></td><td>${r.wajibValid}/${r.wajibTotal}</td><td>${r.ktp.label}${r.ktp.url?` (${r.ktp.url})`:''}</td><td>${r.sim.label}${r.sim.url?` (${r.sim.url})`:''}</td><td>${r.npwp.label}${r.npwp.url?` (${r.npwp.url})`:''}</td><td>${r.sert.label}${r.sert.url?` (${r.sert.url})`:''}</td><td>${r.prof.label}${r.prof.url?` (${r.prof.url})`:''}</td><td>${r.bpjs.label}${r.bpjs.url?` (${r.bpjs.url})`:''}</td></tr>`).join('')}</tbody></table></div>`;
+  gantiTab('admin-rekap');
   cetakAreaLaporan();
 }
 
-// Laporan Resmi Jadwal & Operan
-async function bukaLaporanJadwalResmi() {
-  const bln = el('bulanRekapExport').value || getCurrentMonthStr(), [y, m] = bln.split('-').map(Number), last = new Date(y, m, 0).getDate();
-  const [{ data: pts }, { data: jdws }] = await Promise.all([
-    sb.from('petugas').select('id, nama').eq('status', 'AKTIF').order('nama'),
-    sb.from('jadwal').select('*').gte('tanggal', `${bln}-01`).lte('tanggal', `${bln}-${String(last).padStart(2, '0')}`)
-  ]);
-  const map = {}; (jdws || []).forEach(j => { map[`${j.id_petugas}_${j.tanggal}`] = j.shift; });
-  const days = Array.from({ length: last }, (_, i) => i + 1);
-  el('reportPrintArea').innerHTML = `<div class="report-sheet"><div class="report-kop"><div><h4>Laporan Matriks Jadwal Shift Bulanan</h4><p>PSC 119 Dinkes Kab. Garut • Periode: ${bln}</p></div></div><div class="table-wrap"><table class="report-table"><thead><tr><th>Nama Petugas</th>${days.map(d=>`<th>${d}</th>`).join('')}</tr></thead><tbody>${(pts||[]).map(p=>`<tr><td><b>${p.nama}</b></td>${days.map(d=>{const t=`${bln}-${String(d).padStart(2,'0')}`;return`<td>${map[`${p.id}_${t}`]||'-'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+// Laporan Resmi Lengkap + Grafik Canvas + Ketepatan & Keterlambatan
+function hitungMenitTerlambat(presensiRow, jadwalRow, tolMenit = GPS_CONFIG.TOLERANSI_MENIT) {
+  if (!presensiRow?.jam_masuk) return 0;
+  const st = String(presensiRow.status || '').toUpperCase();
+  if (jadwalRow?.jam_mulai) {
+    const masukMin = parseJamMenit(formatWib(presensiRow.jam_masuk));
+    const mulaiMin = parseJamMenit(jadwalRow.jam_mulai);
+    if (masukMin != null && mulaiMin != null) {
+      let diff = masukMin - mulaiMin;
+      if (diff < -720) diff += 1440;
+      return Math.max(0, diff - Number(tolMenit || 0));
+    }
+  }
+  return (st.includes('TELAT') || st.includes('TERLAMBAT')) ? Math.max(1, Number(tolMenit || 10)) : 0;
 }
+function gambarGrafikBar(canvasId, labels, values, colors, titleSuffix = '') {
+  const c = el(canvasId); if (!c) return;
+  const ctx = c.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth || 420, h = 175;
+  c.width = w * dpr; c.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (!labels.length) { ctx.fillStyle = '#94a3b8'; ctx.font = '12px sans-serif'; ctx.fillText('Belum ada data grafik.', 12, 32); return; }
+  const maxV = Math.max(1, ...values);
+  const padL = 34, padR = 12, padT = 16, padB = 36;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  ctx.strokeStyle = 'rgba(148,163,184,0.22)'; ctx.beginPath();
+  ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH); ctx.stroke();
+  const step = plotW / labels.length, barW = Math.max(10, Math.min(34, step * 0.6));
+  labels.forEach((lbl, i) => {
+    const val = Number(values[i] || 0);
+    const bh = (val / maxV) * (plotH - 8);
+    const x = padL + i * step + (step - barW) / 2;
+    const y = padT + plotH - bh;
+    ctx.fillStyle = colors[i % colors.length] || '#38bdf8';
+    ctx.fillRect(x, y, barW, bh);
+    ctx.fillStyle = '#e2e8f0'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(String(val) + titleSuffix, x + barW / 2, Math.max(12, y - 4));
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(String(lbl).slice(0, 8), x + barW / 2, padT + plotH + 14);
+  });
+}
+function renderRekapKpiCards(cards) {
+  const box = el('rekapVisualSummary'); if (!box) return;
+  box.innerHTML = cards.map(c => `<div class="fleet-box" style="border-left:4px solid ${c.color};padding:10px 12px;"><span style="color:#94a3b8;font-size:10px;text-transform:uppercase;">${c.label}</span><strong style="font-size:18px;color:#f8fafc;margin-top:2px;">${c.value}</strong><span style="color:#cbd5e1;font-size:11px;">${c.sub || ''}</span></div>`).join('');
+}
+
+async function bukaLaporanJadwalResmi() {
+  const bln = el('bulanRekapExport').value || getCurrentMonthStr();
+  const [y, m] = bln.split('-').map(Number);
+  const last = new Date(y, m, 0).getDate();
+  const startTgl = `${bln}-01`, endTgl = `${bln}-${String(last).padStart(2, '0')}`;
+  const [{ data: pts }, { data: jdws }, { data: prs }] = await Promise.all([
+    sb.from('petugas').select('id, nama, jabatan').eq('status', 'AKTIF').order('nama'),
+    sb.from('jadwal').select('*').gte('tanggal', startTgl).lte('tanggal', endTgl),
+    sb.from('presensi').select('*').gte('tanggal', startTgl).lte('tanggal', endTgl)
+  ]);
+
+  const jdwMap = {}, jdwById = {};
+  (jdws || []).forEach(j => { jdwMap[`${j.id_petugas}_${j.tanggal}`] = j; jdwById[j.id] = j; });
+  const prsByUser = {};
+  (prs || []).forEach(p => { (prsByUser[p.id_petugas] = prsByUser[p.id_petugas] || []).push(p); });
+
+  const shiftTypes = ['PAGI','SIANG','MALAM','Pagi_S12','Siang_S12','JAGA_24JAM','OFFICE','LIBUR'];
+  let totalTelatSemua = 0, totalHadirSemua = 0, totalTugasSemua = 0;
+
+  const rows = (pts || []).map(p => {
+    const counts = Object.fromEntries(shiftTypes.map(s => [s, 0]));
+    let hariTugas = 0, jamKerja = 0;
+    for (let d = 1; d <= last; d++) {
+      const tgl = `${bln}-${String(d).padStart(2, '0')}`;
+      const j = jdwMap[`${p.id}_${tgl}`];
+      if (!j) continue;
+      const sh = j.shift || 'LIBUR';
+      counts[sh] = (counts[sh] || 0) + 1;
+      if (String(sh).toUpperCase() !== 'LIBUR') {
+        hariTugas++;
+        jamKerja += sh.includes('24') ? 24 : (sh.includes('S12') ? 12 : 8);
+      }
+    }
+    const pRows = prsByUser[p.id] || [];
+    const masukMins = [], pulangMins = [];
+    let jmlTelat = 0, menitTelat = 0, jmlPulang = 0;
+    pRows.forEach(pr => {
+      const mIn = parseJamMenit(formatWib(pr.jam_masuk));
+      if (mIn != null) masukMins.push(mIn);
+      const mOut = parseJamMenit(formatWib(pr.jam_pulang));
+      if (mOut != null) { pulangMins.push(mOut); jmlPulang++; }
+      const jRef = jdwById[pr.id_jadwal] || jdwMap[`${pr.id_petugas}_${pr.tanggal}`];
+      const telat = hitungMenitTerlambat(pr, jRef, GPS_CONFIG.TOLERANSI_MENIT);
+      if (telat > 0) { jmlTelat++; menitTelat += telat; }
+    });
+    totalTugasSemua += hariTugas; totalHadirSemua += pRows.length; totalTelatSemua += jmlTelat;
+    const avgIn = masukMins.length ? fmtMenitKeJam(masukMins.reduce((a,b)=>a+b,0)/masukMins.length) : '-';
+    const avgOut = pulangMins.length ? fmtMenitKeJam(pulangMins.reduce((a,b)=>a+b,0)/pulangMins.length) : '-';
+    const pctTepat = pRows.length ? Math.round(((pRows.length - jmlTelat) / pRows.length) * 100) : 0;
+    return { p, counts, hariTugas, jamKerja, hadir: pRows.length, pulang: jmlPulang, avgIn, avgOut, jmlTelat, menitTelat, pctTepat };
+  });
+
+  const rateHadir = totalTugasSemua ? Math.round((totalHadirSemua / totalTugasSemua) * 100) : 0;
+  renderRekapKpiCards([
+    { label: 'Total Hari Tugas', value: totalTugasSemua, sub: `${(pts||[]).length} pegawai aktif`, color: '#38bdf8' },
+    { label: 'Total Hadir', value: totalHadirSemua, sub: `Tingkat hadir ${rateHadir}%`, color: '#22c55e' },
+    { label: 'Jumlah Keterlambatan', value: totalTelatSemua, sub: `Toleransi ${GPS_CONFIG.TOLERANSI_MENIT} mnt`, color: '#ef4444' },
+    { label: 'Periode Laporan', value: bln, sub: `${last} hari kalender`, color: '#f59e0b' }
+  ]);
+  gambarGrafikBar('chartRekapUtama', rows.map(r=>r.p.nama.split(' ')[0]), rows.map(r=>r.jmlTelat), ['#ef4444'], 'x');
+  gambarGrafikBar('chartRekapDistribusi', shiftTypes, shiftTypes.map(s=>rows.reduce((a,r)=>a+(r.counts[s]||0),0)), ['#38bdf8','#14b8a6','#6366f1','#f59e0b','#22c55e','#ec4899','#94a3b8','#475569']);
+
+  const days = Array.from({ length: last }, (_, i) => i + 1);
+  el('reportPrintArea').innerHTML = `
+    <div class="report-sheet">
+      <div class="report-kop">
+        <div><h4>Laporan Rekap Jadwal, Ketepatan Presensi &amp; Keterlambatan</h4><p>PSC 119 Dinkes Kab. Garut • Periode: ${bln} • Toleransi: ${GPS_CONFIG.TOLERANSI_MENIT} menit</p></div>
+        <div style="text-align:right;font-size:11px;"><b>Dicetak:</b> ${getTodayStr()}</div>
+      </div>
+      <div class="table-wrap">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>Nama Pegawai</th>${days.map(d=>`<th>${d}</th>`).join('')}
+              <th>Tugas</th><th>Jam</th><th>Hadir</th><th>Avg Masuk</th><th>Avg Pulang</th><th>Telat</th><th>Mnt Telat</th><th>Tepat %</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => `<tr>
+              <td><b>${r.p.nama}</b></td>
+              ${days.map(d => { const sh = jdwMap[`${r.p.id}_${bln}-${String(d).padStart(2,'0')}`]?.shift || '-'; return `<td>${sh==='LIBUR'?'L':sh.slice(0,2)}</td>`; }).join('')}
+              <td><b>${r.hariTugas}</b></td><td>${r.jamKerja}j</td><td>${r.hadir}/${r.pulang}</td>
+              <td>${r.avgIn}</td><td>${r.avgOut}</td>
+              <td><b>${r.jmlTelat}</b></td><td>${r.menitTelat}m</td><td>${r.pctTepat}%</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="row-2" style="margin-top:26px;font-size:12px;">
+        <div style="text-align:center;">Mengetahui,<br><b>Kepala / Kasubag TU PSC 119 Garut</b><br><br><br>___________________________</div>
+        <div style="text-align:center;">Garut, ${getTodayStr()}<br><b>Admin Pengelola CEKAS 119</b><br><br><br>___________________________</div>
+      </div>
+    </div>`;
+}
+
 async function bukaLaporanOperanResmi() {
   const bln = el('bulanRekapExport').value || getCurrentMonthStr();
   const { data } = await sb.from('operan_shift').select('*').gte('waktu_laporan', `${bln}-01T00:00:00Z`).lte('waktu_laporan', `${bln}-31T23:59:59Z`).order('waktu_laporan', { ascending: false });
-  el('reportPrintArea').innerHTML = `<div class="report-sheet"><div class="report-kop"><div><h4>Laporan Operan Shift &amp; Kesiapan Ambulans</h4><p>PSC 119 Dinkes Kab. Garut • Periode: ${bln}</p></div></div><div class="table-wrap"><table class="report-table"><thead><tr><th>Waktu</th><th>Shift</th><th>Dari → Ke</th><th>Unit Ambulans</th><th>Panggilan/Kasus/Rujukan</th><th>Carryover</th><th>Status</th></tr></thead><tbody>${(data||[]).map(o=>`<tr><td>${formatWib(o.waktu_laporan)}</td><td>${o.shift}</td><td>${o.petugas_menyerahkan} → ${o.petugas_menerima}</td><td>${o.unit_ambulans||'-'}</td><td>${o.jumlah_panggilan||0} / ${o.jumlah_kasus||0} / ${o.jumlah_rujukan||0}</td><td>${o.catatan_belum_tuntas||'-'}</td><td>${o.status_konfirmasi}</td></tr>`).join('')||'<tr><td colspan="7">Tidak ada data operan.</td></tr>'}</tbody></table></div></div>`;
+  const list = data || [];
+  const confirmed = list.filter(o => o.status_konfirmasi === 'DIKONFIRMASI').length;
+  const totalPanggilan = list.reduce((a,b)=>a+Number(b.jumlah_panggilan||0),0);
+  const totalKasus = list.reduce((a,b)=>a+Number(b.jumlah_kasus||0),0);
+  const totalRujukan = list.reduce((a,b)=>a+Number(b.jumlah_rujukan||0),0);
+  const carryoverOpen = list.filter(o => o.catatan_belum_tuntas && o.status_konfirmasi !== 'DIKONFIRMASI').length;
+  const pctKonf = list.length ? Math.round((confirmed / list.length) * 100) : 0;
+
+  renderRekapKpiCards([
+    { label: 'Total Operan', value: list.length, sub: `Konfirmasi ${pctKonf}%`, color: '#38bdf8' },
+    { label: 'Panggilan / Kasus', value: `${totalPanggilan} / ${totalKasus}`, sub: `Rujukan: ${totalRujukan}`, color: '#22c55e' },
+    { label: 'Belum Dikonfirmasi', value: list.length - confirmed, sub: `Carryover aktif: ${carryoverOpen}`, color: '#f59e0b' },
+    { label: 'Periode Operan', value: bln, sub: 'Waktu WIB', color: '#14b8a6' }
+  ]);
+  gambarGrafikBar('chartRekapUtama', ['Panggilan','Kasus','Rujukan'], [totalPanggilan,totalKasus,totalRujukan], ['#38bdf8','#f59e0b','#22c55e']);
+  gambarGrafikBar('chartRekapDistribusi', ['Dikonfirmasi','Menunggu'], [confirmed, list.length - confirmed], ['#22c55e','#ef4444']);
+
+  el('reportPrintArea').innerHTML = `
+    <div class="report-sheet">
+      <div class="report-kop">
+        <div><h4>Laporan Operan Shift, Kesiapan Ambulans &amp; Konfirmasi</h4><p>PSC 119 Dinkes Kab. Garut • Periode: ${bln} • Konfirmasi: ${confirmed}/${list.length} (${pctKonf}%)</p></div>
+        <div style="text-align:right;font-size:11px;"><b>Dicetak:</b> ${getTodayStr()}</div>
+      </div>
+      <div class="table-wrap">
+        <table class="report-table">
+          <thead><tr><th>Waktu</th><th>Shift</th><th>Dari → Ke</th><th>Unit Ambulans</th><th>P/K/R</th><th>Carryover &amp; Kendala</th><th>Waktu Konf.</th><th>Status</th></tr></thead>
+          <tbody>
+            ${list.map(o => `<tr>
+              <td>${formatWib(o.waktu_laporan)}</td><td>${o.shift}</td><td>${o.petugas_menyerahkan} → ${o.petugas_menerima}</td>
+              <td>${o.unit_ambulans||'-'}</td><td>${o.jumlah_panggilan||0}/${o.jumlah_kasus||0}/${o.jumlah_rujukan||0}</td>
+              <td>${[o.catatan_belum_tuntas, o.catatan_kendala].filter(Boolean).join(' | ')||'-'}</td>
+              <td>${o.waktu_konfirmasi ? formatWib(o.waktu_konfirmasi) : '-'}</td><td>${o.status_konfirmasi}</td>
+            </tr>`).join('') || '<tr><td colspan="8">Tidak ada data operan.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+      <div class="row-2" style="margin-top:26px;font-size:12px;">
+        <div style="text-align:center;">Mengetahui,<br><b>Kepala / Kasubag TU PSC 119 Garut</b><br><br><br>___________________________</div>
+        <div style="text-align:center;">Garut, ${getTodayStr()}<br><b>Admin Pengelola CEKAS 119</b><br><br><br>___________________________</div>
+      </div>
+    </div>`;
 }
 function cetakAreaLaporan() {
   if (!el('reportPrintArea')?.innerHTML.trim()) return alert('Buka Laporan Jadwal atau Operan terlebih dahulu.');
@@ -1273,7 +1552,7 @@ el('formTambahPetugas').addEventListener('submit', async e => {
         const { error } = await sb.from('petugas').insert(payload); if (error) throw error;
         showMsg('adminPetugasMsg', 'Petugas ditambahkan.', true); e.target.reset();
       }
-      muatAdminPetugas(); muatRekapBerkasPegawai();
+      muatAdminPetugas(); muatRekapBerkasPegawai(); muatDropdownAdminUploadBerkas();
     } catch (err) { showMsg('adminPetugasMsg', err.message, false); }
   });
 });
@@ -1329,7 +1608,7 @@ async function flushOfflineQueue() {
   saveOfflineQueue(rem);
 }
 window.addEventListener('online', () => { updateOfflineBanner(); flushOfflineQueue(); });
-window.addEventListener('offline', updateOfflineBanner);
+window.addEventListener('offline', () => { updateOfflineBanner(); });
 
 el('formOperan').addEventListener('submit', async e => {
   e.preventDefault();
@@ -1458,8 +1737,8 @@ function downloadCSV(filename, rows) {
 async function exportRekapJadwalCSV() { const bln = el('bulanRekapExport').value || getCurrentMonthStr(), [y,m] = bln.split('-').map(Number), last = new Date(y,m,0).getDate(); const { data } = await sb.from('jadwal').select('*').gte('tanggal', `${bln}-01`).lte('tanggal', `${bln}-${String(last).padStart(2,'0')}`).order('tanggal'); downloadCSV(`rekap_jadwal_${bln}.csv`, [['Tanggal','Nama','Shift','Mulai','Selesai','Status'], ...(data||[]).map(j=>[j.tanggal,j.nama_petugas,j.shift,j.jam_mulai,j.jam_selesai,j.status])]); }
 async function exportRekapOperanCSV() { const bln = el('bulanRekapExport').value || getCurrentMonthStr(); const { data } = await sb.from('operan_shift').select('*').gte('waktu_laporan', `${bln}-01T00:00:00Z`).lte('waktu_laporan', `${bln}-31T23:59:59Z`).order('waktu_laporan', { ascending: false }); downloadCSV(`rekap_operan_${bln}.csv`, [['Waktu WIB','Shift','Dari','Ke','Unit','Panggilan','Kasus','Rujukan','Carryover','Status'], ...(data||[]).map(o=>[formatWib(o.waktu_laporan),o.shift,o.petugas_menyerahkan,o.petugas_menerima,o.unit_ambulans,o.jumlah_panggilan||0,o.jumlah_kasus||0,o.jumlah_rujukan||0,o.catatan_belum_tuntas||'',o.status_konfirmasi])]); }
 
-async function muatAdminPengaturan() { el('cfgToleransi').value = GPS_CONFIG.TOLERANSI_MENIT; el('cfgRadius').value = GPS_CONFIG.RADIUS_METER; await muatAmbulans(); el('tbAmbulans').innerHTML = daftarAmbulans.map(u=>`<tr><td>${u.id.slice(0,8)}</td><td><b>${u.nama_unit}</b></td><td>${u.tipe_ambulans}</td><td>${u.deskripsi||'-'}</td><td><span class="pill ${u.tersedia?'ok':'bad'}">${u.tersedia?'TERSEDIA':'TIDAK'}</span></td><td><button class="btn btn-blue btn-sm" onclick="mulaiEditAmbulans('${u.id}')">Edit</button> <button class="btn btn-secondary btn-sm" onclick="toggleAmbulans('${u.id}',${u.tersedia})">Toggle</button> <button class="btn btn-sm" onclick="hapusAmbulans('${u.id}')">Hapus</button></td></tr>`).join(''); }
-el('formAturanPresensi').addEventListener('submit', async e => { e.preventDefault(); const tol = Number(el('cfgToleransi').value||10), rad = Math.min(100, Number(el('cfgRadius').value||100)); await sb.from('app_settings').upsert([{ key:'toleransi_menit_terlambat', value:String(tol) }, { key:'gps_radius_meter', value:String(rad) }], { onConflict:'key' }); GPS_CONFIG.TOLERANSI_MENIT = tol; GPS_CONFIG.RADIUS_METER = rad; showMsg('aturanMsg', 'Aturan disimpan.', true); });
+async function muatAdminPengaturan() { el('cfgToleransi').value = GPS_CONFIG.TOLERANSI_MENIT; el('cfgRadius').value = GPS_CONFIG.RADIUS_METER; if (el('cfgModePulang')) el('cfgModePulang').value = GPS_CONFIG.MODE_PULANG; await muatAmbulans(); el('tbAmbulans').innerHTML = daftarAmbulans.map(u=>`<tr><td>${u.id.slice(0,8)}</td><td><b>${u.nama_unit}</b></td><td>${u.tipe_ambulans}</td><td>${u.deskripsi||'-'}</td><td><span class="pill ${u.tersedia?'ok':'bad'}">${u.tersedia?'TERSEDIA':'TIDAK'}</span></td><td><button class="btn btn-blue btn-sm" onclick="mulaiEditAmbulans('${u.id}')">Edit</button> <button class="btn btn-secondary btn-sm" onclick="toggleAmbulans('${u.id}',${u.tersedia})">Toggle</button> <button class="btn btn-sm" onclick="hapusAmbulans('${u.id}')">Hapus</button></td></tr>`).join(''); }
+el('formAturanPresensi').addEventListener('submit', async e => { e.preventDefault(); const tol = Number(el('cfgToleransi').value||10), rad = Math.min(100, Number(el('cfgRadius').value||100)), modePulang = el('cfgModePulang')?.value || 'FLEKSIBEL'; await sb.from('app_settings').upsert([{ key:'toleransi_menit_terlambat', value:String(tol) }, { key:'gps_radius_meter', value:String(rad) }, { key:'mode_absen_pulang', value:modePulang }], { onConflict:'key' }); GPS_CONFIG.TOLERANSI_MENIT = tol; GPS_CONFIG.RADIUS_METER = rad; GPS_CONFIG.MODE_PULANG = modePulang; showMsg('aturanMsg', 'Aturan disimpan.', true); });
 function mulaiEditAmbulans(id) { const u = daftarAmbulans.find(x=>String(x.id)===String(id)); if (!u) return; el('ambEditId').value = u.id; el('ambNama').value = u.nama_unit||''; el('ambTipe').value = u.tipe_ambulans||'Advance'; el('ambDesc').value = u.deskripsi||''; el('editAmbulansBanner').classList.remove('hidden'); }
 function batalEditAmbulans() { el('ambEditId').value = ''; el('editAmbulansBanner').classList.add('hidden'); el('formTambahAmbulans').reset(); }
 el('formTambahAmbulans').addEventListener('submit', async e => { e.preventDefault(); const editId = el('ambEditId').value.trim(), payload = { nama_unit: el('ambNama').value.trim(), tipe_ambulans: el('ambTipe').value, deskripsi: el('ambDesc').value.trim() }; if (editId) { await sb.from('ambulans').update(payload).eq('id', editId); batalEditAmbulans(); } else await sb.from('ambulans').insert({ ...payload, tersedia: true, status: 'TERSEDIA' }); muatAdminPengaturan(); });
