@@ -212,18 +212,11 @@
   margin: 8mm 8mm 8mm 8mm;
 }
 
-    @media print {
-      html, body {
-        width: 100% !important;
-        min-width: 0 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        background: #ffffff !important;
-        color: #0f172a !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-        overflow: visible !important;
-      }
+@media print {
+  body.print-landscape {
+    page: landscape_page;
+  }
+}
 
       body.report-printing-only #screenLogin,
       body.report-printing-only .sidebar,
