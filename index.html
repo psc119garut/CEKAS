@@ -203,9 +203,14 @@
     .report-table th { background: #e2e8f0; font-weight: 700; }
 
     @page {
-      size: A4 portrait;
-      margin: 10mm 10mm 10mm 10mm;
-    }
+  size: A4; /* bisa Portrait maupun Landscape sesuai dialog print */
+  margin: 10mm 10mm 10mm 10mm;
+}
+
+@page landscape_page {
+  size: A4 landscape;
+  margin: 8mm 8mm 8mm 8mm;
+}
 
     @media print {
       html, body {
@@ -1565,11 +1570,34 @@ async function bukaLaporanOperanResmi() {
       </div>
     </div>`;
 }
-function cetakAreaLaporan() {
-  if (!el('reportPrintArea')?.innerHTML.trim()) return alert('Buka Laporan Jadwal atau Operan terlebih dahulu.');
+function cetakAreaLaporan(mode = 'auto') {
+  const area = el('reportPrintArea');
+  if (!area || !area.innerHTML.trim()) {
+    return alert('Buka Laporan Jadwal atau Operan terlebih dahulu.');
+  }
+
+  let useLandscape = false;
+  if (mode === 'landscape') {
+    useLandscape = true;
+  } else if (mode === 'portrait') {
+    useLandscape = false;
+  } else {
+    // Otomatis landscape jika tabel punya banyak kolom (mis. rekap jadwal 31 hari)
+    const thCount = area.querySelectorAll('thead th').length;
+    useLandscape = thCount >= 15;
+  }
+
   document.body.classList.add('report-printing-only');
+  document.body.classList.toggle('print-landscape', useLandscape);
+
+  const cleanup = () => {
+    document.body.classList.remove('report-printing-only');
+    document.body.classList.remove('print-landscape');
+  };
+
+  window.addEventListener('afterprint', cleanup, { once: true });
   window.print();
-  setTimeout(() => document.body.classList.remove('report-printing-only'), 400);
+  setTimeout(cleanup, 1200);
 }
 
 // Surat Tugas
