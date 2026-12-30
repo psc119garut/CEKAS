@@ -1868,17 +1868,17 @@ async function verifikasiBerkas(id, status) {
 }
 async function salinPengingatBerkasWA() {
   const urgent = adminBerkasCache.filter(b => cekStatusKadaluarsa(b.tanggal_kadaluarsa, b.seumur_hidup).urgent);
-  const txt = urgent.length ? `*Pengingat Berkas CEKAS 119*
-` + urgent.map(b => `- ${b.petugas?.nama||b.id_petugas}: ${b.jenis_dokumen}`).join('
-') : 'Tidak ada berkas H-30.';
+  const txt = urgent.length
+    ? `*Pengingat Berkas CEKAS 119*\n` + urgent.map(b => `- ${b.petugas?.nama || b.id_petugas}: ${b.jenis_dokumen}`).join('\n')
+    : 'Tidak ada berkas H-30.';
   try { await navigator.clipboard.writeText(txt); } catch (_) {}
   showMsg('adminWaReminderMsg', 'Teks pengingat berkas disalin.', true);
 }
 async function salinPengingatSuratWA() {
   const { data } = await sb.from('surat_tugas_penerima').select('nama_petugas, status_baca, surat_tugas(nomor_surat)').neq('status_baca', 'DIKONFIRMASI').limit(25);
-  const txt = (data||[]).length ? `*Pengingat Surat Tugas CEKAS 119*
-` + data.map(r => `- ${r.nama_petugas}: ${r.surat_tugas?.nomor_surat||'-'}`).join('
-') : 'Semua surat terkonfirmasi.';
+  const txt = (data || []).length
+    ? `*Pengingat Surat Tugas CEKAS 119*\n` + data.map(r => `- ${r.nama_petugas}: ${r.surat_tugas?.nomor_surat || '-'}`).join('\n')
+    : 'Semua surat terkonfirmasi.';
   try { await navigator.clipboard.writeText(txt); } catch (_) {}
   showMsg('adminWaReminderMsg', 'Teks pengingat surat disalin.', true);
 }
