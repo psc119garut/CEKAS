@@ -558,7 +558,7 @@
           <h2>🚑 Operan Shift &amp; Kesiapan Ambulans</h2>
           <form id="formOperan">
             <div class="row-2">
-              <div><label>Shift yang Diserahkan</label><select id="opShift"><option value="PAGI">PAGI</option><option value="SIANG">SIANG</option><option value="MALAM">MALAM</option><option value="Pagi_S12">Pagi_S12</option><option value="Siang_S12">Siang_S12</option><option value="JAGA_24JAM">JAGA_24JAM</option></select></div>
+              <div><label>Shift yang Diserahkan</label><select id="opShift"><option value="PAGI">PAGI</option><option value="SIANG">SIANG</option><option value="MALAM">MALAM</option><option value="Pagi_S12">Pagi_S12</option><option value="Malam_S12">Malam_S12</option><option value="JAGA_24JAM">JAGA_24JAM</option></select></div>
               <div><label>Petugas Penerima Tugas</label><select id="opPenerima" required></select></div>
             </div>
             <label>Pilih Unit Ambulans</label>
@@ -626,7 +626,7 @@
               <div><label>Rekan Pengganti / Backup</label><select id="tsRekan" required></select></div>
             </div>
             <div class="row-2">
-              <div><label>Jadwal Awal Anda</label><select id="tsShiftAsal"><option value="">-- Otomatis dari Jadwal --</option><option value="PAGI">PAGI</option><option value="SIANG">SIANG</option><option value="MALAM">MALAM</option><option value="Pagi_S12">Pagi_S12</option><option value="Siang_S12">Siang_S12</option><option value="OFFICE">OFFICE</option></select></div>
+              <div><label>Jadwal Awal Anda</label><select id="tsShiftAsal"><option value="">-- Otomatis dari Jadwal --</option><option value="PAGI">PAGI</option><option value="SIANG">SIANG</option><option value="MALAM">MALAM</option><option value="Pagi_S12">Pagi_S12</option><option value="Malam_S12">Malam_S12</option><option value="OFFICE">OFFICE</option></select></div>
               <div><label id="lblTsShiftTarget">Jadwal Rekan Setelah Perubahan</label><select id="tsShiftTarget"><option value="">-- Otomatis / Sesuai Tukar --</option><option value="PAGI-SIANG">PAGI-SIANG</option><option value="SIANG-MALAM">SIANG-MALAM</option><option value="MALAM-PAGI">MALAM-PAGI</option><option value="JAGA_24JAM">JAGA 24 JAM</option><option value="PAGI">PAGI</option><option value="SIANG">SIANG</option><option value="MALAM">MALAM</option></select></div>
             </div>
             <label>Alasan Tukar / Backup Shift</label><textarea id="tsAlasan" rows="2" required></textarea>
@@ -831,7 +831,7 @@
           <div class="row-4">
             <div><label>Pilih Petugas</label><select id="jdwPetugas" onchange="muatAdminJadwal()"></select></div>
             <div><label>Bulan Jadwal</label><input type="month" id="adminBulanJadwal" onchange="muatAdminJadwal()"></div>
-            <div><label>Shift Default</label><select id="jdwShift"><option value="Pagi_S12">Pagi_S12</option><option value="Siang_S12">Siang_S12</option><option value="OFFICE">OFFICE</option><option value="PAGI">PAGI</option><option value="SIANG">SIANG</option><option value="MALAM">MALAM</option><option value="JAGA_24JAM">JAGA_24JAM</option><option value="LIBUR">LIBUR</option></select></div>
+            <div><label>Shift Default</label><select id="jdwShift"><option value="Pagi_S12">Pagi_S12</option><option value="Malam_S12">Malam_S12</option><option value="OFFICE">OFFICE</option><option value="PAGI">PAGI</option><option value="SIANG">SIANG</option><option value="MALAM">MALAM</option><option value="JAGA_24JAM">JAGA_24JAM</option><option value="LIBUR">LIBUR</option></select></div>
             <div><label>Libur Nasional</label><input id="jdwLiburNasional" placeholder="2026-12-25, 2027-01-01"></div>
           </div>
           <div class="row-2" style="margin-top:10px;">
@@ -1273,11 +1273,50 @@ function fmtMenitKeJam(mins) {
   const h = Math.floor(mins / 60), mm = Math.round(mins % 60);
   return `${String(h).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
 }
-function sudahLewatJamSelesai(jadwal) {
+const SHIFT_PRESETS = {
+  'OFFICE':      { jam_mulai: '08:00', jam_selesai: '16:00', lintas_hari: false },
+  'PAGI':        { jam_mulai: '07:00', jam_selesai: '14:00', lintas_hari: false },
+  'SIANG':       { jam_mulai: '14:00', jam_selesai: '21:00', lintas_hari: false },
+  'MALAM':       { jam_mulai: '21:00', jam_selesai: '07:00', lintas_hari: true  },
+  'Pagi_S12':    { jam_mulai: '07:00', jam_selesai: '19:00', lintas_hari: false },
+  'Malam_S12':   { jam_mulai: '19:00', jam_selesai: '07:00', lintas_hari: true  },
+  'PAGI-SIANG':  { jam_mulai: '07:00', jam_selesai: '21:00', lintas_hari: false },
+  'SIANG-MALAM': { jam_mulai: '14:00', jam_selesai: '07:00', lintas_hari: true  },
+  'MALAM-PAGI':  { jam_mulai: '21:00', jam_selesai: '14:00', lintas_hari: true  },
+  'JAGA_24JAM':  { jam_mulai: '07:00', jam_selesai: '07:00', lintas_hari: true  },
+  'LIBUR':       { jam_mulai: '00:00', jam_selesai: '00:00', lintas_hari: false }
+};
+
+function getPresetByShift(shift) {
+  return SHIFT_PRESETS[shift] || { jam_mulai: '08:00', jam_selesai: '16:00', lintas_hari: false };
+}
+
+function isShiftLintasHari(shift, jamMulai = '', jamSelesai = '') {
+  if (SHIFT_PRESETS[shift]) return SHIFT_PRESETS[shift].lintas_hari;
+  const s = parseJamMenit(jamMulai), e = parseJamMenit(jamSelesai);
+  if (s != null && e != null && e <= s && shift !== 'LIBUR') return true;
+  return ['MALAM', 'Malam_S12', 'SIANG-MALAM', 'MALAM-PAGI', 'JAGA_24JAM'].includes(shift);
+}
+
+function getJadwalEndDateTime(jadwal) {
+  if (!jadwal?.tanggal || !jadwal?.jam_selesai) return null;
+  const endMin = parseJamMenit(jadwal.jam_selesai);
+  if (endMin == null) return null;
+  const d = new Date(String(jadwal.tanggal).slice(0, 10) + 'T00:00:00');
+  const startMin = parseJamMenit(jadwal.jam_mulai) ?? 0;
+  const lintas = Boolean(jadwal.lintas_hari) || isShiftLintasHari(jadwal.shift, jadwal.jam_mulai, jadwal.jam_selesai) || endMin <= startMin;
+  if (lintas) d.setDate(d.getDate() + 1);
+  d.setHours(Math.floor(endMin / 60), endMin % 60, 0, 0);
+  return d;
+}
+
+function sudahLewatJamSelesai(jadwal, nowDate = new Date()) {
   if (!jadwal?.jam_selesai) return true;
+  const endDt = getJadwalEndDateTime(jadwal);
+  if (endDt) return nowDate.getTime() >= endDt.getTime();
   const endMin = parseJamMenit(jadwal.jam_selesai);
   if (endMin == null) return true;
-  const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+  const nowMin = nowDate.getHours() * 60 + nowDate.getMinutes();
   const startMin = parseJamMenit(jadwal.jam_mulai) ?? 0;
   if (jadwal.lintas_hari || endMin < startMin) {
     return nowMin >= endMin && nowMin < startMin;
@@ -1296,16 +1335,37 @@ function tentukanStatusMasuk(jadwal, nowDate = new Date()) {
 
 async function muatStatusBeranda() {
   const today = getTodayStr();
-  const { data: jdw } = await sb.from('jadwal').select('*').eq('id_petugas', currentUser.id).eq('tanggal', today).limit(1);
-  currentJadwal = jdw?.[0] || null; statusHariIni = { sudahMasuk: false, sudahPulang: false }; currentPresensi = null;
-  if (!currentJadwal) el('heroShiftBadge').textContent = '● Tidak ada jadwal hari ini';
-  else if (String(currentJadwal.shift).toUpperCase() === 'LIBUR') el('heroShiftBadge').textContent = '● JADWAL LIBUR / OFF';
-  else {
-    el('heroShiftBadge').textContent = `● SHIFT ${currentJadwal.shift}: ${currentJadwal.jam_mulai} - ${currentJadwal.jam_selesai}`;
-    const { data: prs } = await sb.from('presensi').select('*').eq('id_petugas', currentUser.id).eq('id_jadwal', currentJadwal.id).limit(1);
-    currentPresensi = prs?.[0] || null;
-    statusHariIni = { sudahMasuk: !!(currentPresensi?.jam_masuk), sudahPulang: !!(currentPresensi?.jam_pulang) };
+  currentJadwal = null; statusHariIni = { sudahMasuk: false, sudahPulang: false }; currentPresensi = null;
+
+  // Cek sesi presensi lintas hari dari kemarin yang BELUM absen pulang
+  const { data: openPrs } = await sb.from('presensi')
+    .select('*, jadwal(*)')
+    .eq('id_petugas', currentUser.id)
+    .is('jam_pulang', null)
+    .lt('tanggal', today)
+    .order('tanggal', { ascending: false })
+    .limit(1);
+
+  const openRow = openPrs?.[0] || null;
+  if (openRow && openRow.jadwal && (openRow.jadwal.lintas_hari || isShiftLintasHari(openRow.jadwal.shift, openRow.jadwal.jam_mulai, openRow.jadwal.jam_selesai))) {
+    currentPresensi = openRow;
+    currentJadwal = openRow.jadwal;
+    statusHariIni = { sudahMasuk: true, sudahPulang: false };
+    el('heroShiftBadge').textContent = `● SHIFT ${currentJadwal.shift} (${currentJadwal.tanggal}): ${currentJadwal.jam_mulai} - ${currentJadwal.jam_selesai} (LINTAS HARI)`;
+  } else {
+    const { data: jdw } = await sb.from('jadwal').select('*').eq('id_petugas', currentUser.id).eq('tanggal', today).limit(1);
+    currentJadwal = jdw?.[0] || null;
+    if (!currentJadwal) el('heroShiftBadge').textContent = '● Tidak ada jadwal hari ini';
+    else if (String(currentJadwal.shift).toUpperCase() === 'LIBUR') el('heroShiftBadge').textContent = '● JADWAL LIBUR / OFF';
+    else {
+      const lintasTag = (currentJadwal.lintas_hari || isShiftLintasHari(currentJadwal.shift, currentJadwal.jam_mulai, currentJadwal.jam_selesai)) ? ' (LINTAS HARI)' : '';
+      el('heroShiftBadge').textContent = `● SHIFT ${currentJadwal.shift}: ${currentJadwal.jam_mulai} - ${currentJadwal.jam_selesai}${lintasTag}`;
+      const { data: prs } = await sb.from('presensi').select('*').eq('id_petugas', currentUser.id).eq('id_jadwal', currentJadwal.id).limit(1);
+      currentPresensi = prs?.[0] || null;
+      statusHariIni = { sudahMasuk: !!(currentPresensi?.jam_masuk), sudahPulang: !!(currentPresensi?.jam_pulang) };
+    }
   }
+
   const ring = el('btnRingPresensi');
   if (statusHariIni.sudahMasuk && !statusHariIni.sudahPulang) { ring.classList.add('mode-pulang'); el('ringIcon').textContent = '🕒'; el('ringTitle').textContent = 'ABSEN PULANG'; }
   else if (statusHariIni.sudahPulang) { ring.classList.add('mode-pulang'); el('ringIcon').textContent = '✅'; el('ringTitle').textContent = 'SELESAI'; }
@@ -1720,7 +1780,7 @@ async function bukaLaporanJadwalResmi() {
   const prsByUser = {};
   (prs || []).forEach(p => { (prsByUser[p.id_petugas] = prsByUser[p.id_petugas] || []).push(p); });
 
-  const shiftTypes = ['PAGI','SIANG','MALAM','Pagi_S12','Siang_S12','JAGA_24JAM','OFFICE','LIBUR'];
+  const shiftTypes = ['PAGI','SIANG','MALAM','Pagi_S12','Malam_S12','JAGA_24JAM','OFFICE','LIBUR'];
   let totalTelatSemua = 0, totalHadirSemua = 0, totalTugasSemua = 0;
 
   const rows = (pts || []).map(p => {
@@ -1973,17 +2033,34 @@ async function muatAdminJadwal() {
   for (let d = 1; d <= days; d++) { const tgl = `${bln}-${String(d).padStart(2,'0')}`, ex = map[tgl]; inlineJadwalRows.push({ id: ex?.id||null, tanggal: tgl, shift: ex?.shift||'LIBUR', jam_mulai: ex?.jam_mulai||'08:00', jam_selesai: ex?.jam_selesai||'16:00', lintas_hari: !!ex?.lintas_hari }); }
   renderTabelJadwalInline();
 }
+function onShiftInlineChange(idx) {
+  const shEl = el('ij_shift_' + idx);
+  if (!shEl) return;
+  const preset = getPresetByShift(shEl.value);
+  if (el('ij_mulai_' + idx)) el('ij_mulai_' + idx).value = preset.jam_mulai;
+  if (el('ij_selesai_' + idx)) el('ij_selesai_' + idx).value = preset.jam_selesai;
+  if (el('ij_lintas_' + idx)) el('ij_lintas_' + idx).textContent = preset.lintas_hari ? 'Ya' : 'Tidak';
+  if (inlineJadwalRows[idx]) {
+    inlineJadwalRows[idx].shift = shEl.value;
+    inlineJadwalRows[idx].jam_mulai = preset.jam_mulai;
+    inlineJadwalRows[idx].jam_selesai = preset.jam_selesai;
+    inlineJadwalRows[idx].lintas_hari = preset.lintas_hari;
+  }
+}
 function renderTabelJadwalInline() {
-  const shifts = ['OFFICE','PAGI','SIANG','MALAM','Pagi_S12','Siang_S12','PAGI-SIANG','SIANG-MALAM','MALAM-PAGI','JAGA_24JAM','LIBUR'];
+  const shifts = ['OFFICE','PAGI','SIANG','MALAM','Pagi_S12','Malam_S12','PAGI-SIANG','SIANG-MALAM','MALAM-PAGI','JAGA_24JAM','LIBUR'];
   el('tbAdminJadwalInline').innerHTML = inlineJadwalRows.map((r, idx) => {
     const isEdit = inlineEditingDates.has(r.tanggal);
-    return `<tr class="${isEdit?'editing-row':''}"><td><b>${r.tanggal}</b></td><td>${isEdit?`<select id="ij_shift_${idx}">${shifts.map(s=>`<option value="${s}" ${r.shift===s?'selected':''}>${s}</option>`).join('')}</select>`:`<span class="pill">${r.shift}</span>`}</td><td>${isEdit?`<input id="ij_mulai_${idx}" type="time" value="${r.jam_mulai}">`:r.jam_mulai}</td><td>${isEdit?`<input id="ij_selesai_${idx}" type="time" value="${r.jam_selesai}">`:r.jam_selesai}</td><td>${r.lintas_hari?'Ya':'Tidak'}</td><td>-</td><td>${!isEdit?`<button class="btn btn-blue btn-sm" onclick="toggleEditInline('${r.tanggal}')">Edit</button>`:`<button class="btn btn-green btn-sm" onclick="simpanBarisInline(${idx})">Simpan</button>`}</td></tr>`;
+    const lintas = r.lintas_hari || isShiftLintasHari(r.shift, r.jam_mulai, r.jam_selesai);
+    return `<tr class="${isEdit?'editing-row':''}"><td><b>${r.tanggal}</b></td><td>${isEdit?`<select id="ij_shift_${idx}" onchange="onShiftInlineChange(${idx})">${shifts.map(s=>`<option value="${s}" ${r.shift===s?'selected':''}>${s}</option>`).join('')}</select>`:`<span class="pill">${r.shift}</span>`}</td><td>${isEdit?`<input id="ij_mulai_${idx}" type="time" value="${r.jam_mulai}">`:r.jam_mulai}</td><td>${isEdit?`<input id="ij_selesai_${idx}" type="time" value="${r.jam_selesai}">`:r.jam_selesai}</td><td id="ij_lintas_${idx}">${lintas?'Ya':'Tidak'}</td><td>-</td><td>${!isEdit?`<button class="btn btn-blue btn-sm" onclick="toggleEditInline('${r.tanggal}')">Edit</button>`:`<button class="btn btn-green btn-sm" onclick="simpanBarisInline(${idx})">Simpan</button>`}</td></tr>`;
   }).join('');
 }
 function toggleEditInline(tgl) { if (inlineEditingDates.has(tgl)) inlineEditingDates.delete(tgl); else inlineEditingDates.add(tgl); renderTabelJadwalInline(); }
 async function simpanBarisInline(idx) {
   const sel = el('jdwPetugas'), opt = sel.options[sel.selectedIndex], r = inlineJadwalRows[idx], shift = el('ij_shift_'+idx).value;
-  const { error } = await sb.from('jadwal').upsert({ id_petugas: sel.value, nama_petugas: opt.dataset.nama, tanggal: r.tanggal, shift, jam_mulai: el('ij_mulai_'+idx).value, jam_selesai: el('ij_selesai_'+idx).value, lintas_hari: ['MALAM','Siang_S12','SIANG-MALAM','MALAM-PAGI','JAGA_24JAM'].includes(shift), toleransi_menit: GPS_CONFIG.TOLERANSI_MENIT, status: shift==='LIBUR'?'LIBUR':'BERTUGAS' }, { onConflict: 'id_petugas,tanggal' });
+  const jamMulai = el('ij_mulai_'+idx).value, jamSelesai = el('ij_selesai_'+idx).value;
+  const lintas = isShiftLintasHari(shift, jamMulai, jamSelesai);
+  const { error } = await sb.from('jadwal').upsert({ id_petugas: sel.value, nama_petugas: opt.dataset.nama, tanggal: r.tanggal, shift, jam_mulai: jamMulai, jam_selesai: jamSelesai, lintas_hari: lintas, toleransi_menit: GPS_CONFIG.TOLERANSI_MENIT, status: shift==='LIBUR'?'LIBUR':'BERTUGAS' }, { onConflict: 'id_petugas,tanggal' });
   if (error) return showMsg('adminJadwalMsg', `Gagal menyimpan baris ${r.tanggal}: ${error.message}`, false);
   showMsg('adminJadwalMsg', `Baris ${r.tanggal} disimpan.`, true);
   muatAdminJadwal();
@@ -1998,10 +2075,11 @@ async function simpanSemuaJadwalInline() {
       const shEl = el('ij_shift_' + idx), mEl = el('ij_mulai_' + idx), sEl = el('ij_selesai_' + idx);
       if (!shEl || !mEl || !sEl) return;
       const shift = shEl.value;
+      const jamMulai = mEl.value, jamSelesai = sEl.value;
       toSave.push({
         id_petugas: sel.value, nama_petugas: opt.dataset.nama, tanggal: r.tanggal, shift,
-        jam_mulai: mEl.value, jam_selesai: sEl.value,
-        lintas_hari: ['MALAM','Siang_S12','SIANG-MALAM','MALAM-PAGI','JAGA_24JAM'].includes(shift),
+        jam_mulai: jamMulai, jam_selesai: jamSelesai,
+        lintas_hari: isShiftLintasHari(shift, jamMulai, jamSelesai),
         toleransi_menit: GPS_CONFIG.TOLERANSI_MENIT, status: shift === 'LIBUR' ? 'LIBUR' : 'BERTUGAS'
       });
     });
@@ -2015,10 +2093,20 @@ async function simpanSemuaJadwalInline() {
 async function generateJadwalBulananOtomatis() {
   const sel = el('jdwPetugas'); if (!sel.value) return;
   const opt = sel.options[sel.selectedIndex], bln = el('adminBulanJadwal').value || getCurrentMonthStr(), days = getLastDayOfMonth(bln), sh = el('jdwShift').value;
-  const rows = Array.from({ length: days }, (_, i) => { const tgl = `${bln}-${String(i+1).padStart(2,'0')}`; return { id_petugas: sel.value, nama_petugas: opt.dataset.nama, tanggal: tgl, shift: sh, jam_mulai: '08:00', jam_selesai: '16:00', lintas_hari: ['MALAM','Siang_S12','JAGA_24JAM'].includes(sh), toleransi_menit: GPS_CONFIG.TOLERANSI_MENIT, status: sh==='LIBUR'?'LIBUR':'BERTUGAS' }; });
+  const preset = getPresetByShift(sh);
+  const rows = Array.from({ length: days }, (_, i) => {
+    const tgl = `${bln}-${String(i+1).padStart(2,'0')}`;
+    return {
+      id_petugas: sel.value, nama_petugas: opt.dataset.nama, tanggal: tgl, shift: sh,
+      jam_mulai: preset.jam_mulai, jam_selesai: preset.jam_selesai,
+      lintas_hari: preset.lintas_hari, toleransi_menit: GPS_CONFIG.TOLERANSI_MENIT,
+      status: sh==='LIBUR'?'LIBUR':'BERTUGAS'
+    };
+  });
   const { error } = await sb.from('jadwal').upsert(rows, { onConflict: 'id_petugas,tanggal' });
   if (error) return showMsg('adminJadwalMsg', error.message, false);
-  showMsg('adminJadwalMsg', `Jadwal ${days} hari dibuat.`, true); muatAdminJadwal();
+  showMsg('adminJadwalMsg', `Jadwal ${days} hari (${sh}: ${preset.jam_mulai}–${preset.jam_selesai}) dibuat.`, true);
+  muatAdminJadwal();
 }
 
 async function muatAmbulans() {
