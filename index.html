@@ -1092,7 +1092,10 @@ async function muatNotifikasiDanPeringatan() {
   el('badgeNotifTop').textContent = cntSurat; el('badgeSuratSidebar').textContent = cntSurat; el('badgeSuratSidebar').classList.toggle('hidden', cntSurat === 0);
 
   const { data: berkas } = await sb.from('dokumen_petugas').select('*').eq('id_petugas', currentUser.id);
-  const rows = berkas || [], wajib = ['KTP', 'SIM', 'NPWP', 'SERTIFIKAT_PELATIHAN'];
+  const rows = berkas || [], wajib = [
+  'KTP', 'SIM', 'NPWP', 'SERTIFIKAT_PELATIHAN',
+  'STR', 'SIP', 'SK', 'PENJAMIN_KESEHATAN', 'REKENING_BANK'
+];
   const validOrPending = new Set(rows.filter(d => d.status_verifikasi !== 'DITOLAK').map(d => d.jenis_dokumen));
   const kurangWajib = wajib.filter(w => !validOrPending.has(w));
   const ditolakRows = rows.filter(d => d.status_verifikasi === 'DITOLAK');
@@ -1451,7 +1454,10 @@ async function salinPengingatSuratWA() {
 
 // Rekap Berkas per Pegawai + Link File Langsung
 function buildRekapBerkasCache(pts, docs) {
-  const wajib = ['KTP', 'SIM', 'NPWP', 'SERTIFIKAT_PELATIHAN'];
+  const wajib = [
+  'KTP', 'SIM', 'NPWP', 'SERTIFIKAT_PELATIHAN',
+  'STR', 'SIP', 'SK', 'PENJAMIN_KESEHATAN', 'REKENING_BANK'
+];
   const byUser = {};
   (docs || []).forEach(d => { const k = String(d.id_petugas); (byUser[k] = byUser[k] || []).push(d); });
   const pickSlot = (list, types) => {
@@ -1471,7 +1477,9 @@ function buildRekapBerkasCache(pts, docs) {
     const list = byUser[String(p.id)] || [];
     const ktp = pickSlot(list, ['KTP']), sim = pickSlot(list, ['SIM']), npwp = pickSlot(list, ['NPWP']);
     const sert = pickSlot(list, ['SERTIFIKAT_PELATIHAN']), prof = pickSlot(list, ['STR', 'SIP', 'SK']), bpjs = pickSlot(list, ['PENJAMIN_KESEHATAN', 'REKENING_BANK']);
-    const wajibValid = wajib.filter(t => list.some(d => d.jenis_dokumen === t && d.status_verifikasi === 'VALID')).length;
+    const wajibValid = wajib.filter(t =>
+  list.some(d => d.jenis_dokumen === t && d.status_verifikasi === 'VALID')
+).length;
     const all = [ktp, sim, npwp, sert, prof, bpjs];
     return { nama: p.nama, jabatan: p.jabatan || '-', nik: p.nik || '-', wajibValid, wajibTotal: wajib.length, ktp, sim, npwp, sert, prof, bpjs, hasUrgent: all.some(x=>x.urgent), hasRejected: all.some(x=>x.rejected), hasPending: all.some(x=>x.pending), belumLengkap: wajibValid < wajib.length };
   });
