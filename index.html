@@ -1290,11 +1290,46 @@ el('formUploadBerkas').addEventListener('submit', async e => {
       const { error: upErr } = await sb.storage.from('psc119-media').upload(path, file);
       if (upErr) throw upErr;
       const fileUrl = sb.storage.from('psc119-media').getPublicUrl(path).data.publicUrl;
-      const ket = jenis === 'REKENING_BANK' ? [el('bkBankNama').value, el('bkBankPemilik').value ? `a.n. ${el('bkBankPemilik').value}` : ''].filter(Boolean).join(' — ') : el('bkPelatihan').value.trim();
-      const { error } = await sb.from('dokumen_petugas').insert({ id_petugas: currentUser.id, jenis_dokumen: jenis, nomor_dokumen: el('bkNomor').value.trim(), nama_pelatihan: ket, tanggal_terbit: el('bkTerbit').value || null, tanggal_kadaluarsa: tglExp, seumur_hidup: isLifetime, client_request_id: reqId, file_url: fileUrl, status_verifikasi: 'MENUNGGU' });
-      if (error && !String(error.message).includes('duplicate key')) throw error;
+      const ket = jenis === 'REKENING_BANK'
+        ? [el('bkBankNama').value, el('bkBankPemilik').value ? `a.n. ${el('bkBankPemilik').value}` : ''].filter(Boolean).join(' — ')
+        : el('bkPelatihan').value.trim();
+
+      // Cek apakah sudah ada berkas lama (terutama yang DITOLAK / MENUNGGU)
+      const { data: existing } = await sb.from('dokumen_petugas')
+        .select('id, status_verifikasi')
+        .eq('id_petugas', currentUser.id)
+        .eq('jenis_dokumen', jenis)
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      const nowIso = new Date().toISOString();
+      const payload = {
+        id_petugas: currentUser.id,
+        jenis_dokumen: jenis,
+        nomor_dokumen: el('bkNomor').value.trim(),
+        nama_pelatihan: ket,
+        tanggal_terbit: el('bkTerbit').value || null,
+        tanggal_kadaluarsa: tglExp,
+        seumur_hidup: isLifetime,
+        client_request_id: reqId,
+        file_url: fileUrl,
+        status_verifikasi: 'MENUNGGU',
+        catatan_perbaikan: null,
+        verified_by: null,
+        verified_at: null,
+        updated_at: nowIso
+      };
+
+      if (existing?.[0]) {
+        const { error } = await sb.from('dokumen_petugas').update(payload).eq('id', existing[0].id);
+        if (error) throw error;
+      } else {
+        const { error } = await sb.from('dokumen_petugas').insert(payload);
+        if (error && !String(error.message).includes('duplicate key')) throw error;
+      }
+
       await catatAudit('UPLOAD_BERKAS', `${jenis}${isLifetime ? ' (Seumur Hidup)' : ''}`);
-      showMsg('berkasMsg', 'Berkas berhasil diunggah.', true);
+      showMsg('berkasMsg', 'Berkas berhasil diunggah & status diperbarui ke MENUNGGU.', true);
       e.target.reset(); toggleBankFields(); toggleMasaBerlakuBerkas('bk');
       await muatBerkasSaya(); await muatNotifikasiDanPeringatan();
     } catch (err) { showMsg('berkasMsg', err.message, false); }
@@ -1327,15 +1362,42 @@ el('formAdminUploadBerkas')?.addEventListener('submit', async e => {
       const { error: upErr } = await sb.storage.from('psc119-media').upload(path, file);
       if (upErr) throw upErr;
       const fileUrl = sb.storage.from('psc119-media').getPublicUrl(path).data.publicUrl;
-      const { error } = await sb.from('dokumen_petugas').insert({
-        id_petugas: idPetugas, jenis_dokumen: jenis, nomor_dokumen: el('admBkNomor').value.trim(),
-        nama_pelatihan: el('admBkPelatihan').value.trim(), tanggal_kadaluarsa: tglExp, seumur_hidup: isLifetime,
-        client_request_id: makeClientRequestId('ADMDOC'), file_url: fileUrl,
-        status_verifikasi: 'VALID', verified_by: currentUser.nama, verified_at: new Date().toISOString()
-      });
-      if (error) throw error;
-      await catatAudit('ADMIN_UPLOAD_BERKAS', `${jenis} -> ${idPetugas}`);
-      showMsg('adminUploadBerkasMsg', 'Berkas berhasil diunggah & divalidasi.', true);
+
+      // Cek apakah sudah ada baris berkas pegawai dengan jenis yang sama
+      const { data: existing } = await sb.from('dokumen_petugas')
+        .select('id')
+        .eq('id_petugas', idPetugas)
+        .eq('jenis_dokumen', jenis)
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      const nowIso = new Date().toISOString();
+      const payload = {
+        id_petugas: idPetugas,
+        jenis_dokumen: jenis,
+        nomor_dokumen: el('admBkNomor').value.trim(),
+        nama_pelatihan: el('admBkPelatihan').value.trim(),
+        tanggal_kadaluarsa: tglExp,
+        seumur_hidup: isLifetime,
+        client_request_id: makeClientRequestId('ADMDOC'),
+        file_url: fileUrl,
+        status_verifikasi: 'VALID',
+        catatan_perbaikan: null,
+        verified_by: currentUser.nama,
+        verified_at: nowIso,
+        updated_at: nowIso
+      };
+
+      if (existing?.[0]) {
+        const { error } = await sb.from('dokumen_petugas').update(payload).eq('id', existing[0].id);
+        if (error) throw error;
+      } else {
+        const { error } = await sb.from('dokumen_petugas').insert(payload);
+        if (error) throw error;
+      }
+
+      await catatAudit('ADMIN_UPLOAD_BERKAS', `${jenis} -> ${idPetugas} (VALID)`);
+      showMsg('adminUploadBerkasMsg', 'Berkas berhasil diunggah & status langsung VALID.', true);
       e.target.reset(); toggleMasaBerlakuBerkas('admBk');
       await muatAdminBerkas();
     } catch (err) { showMsg('adminUploadBerkasMsg', err.message, false); }
@@ -1393,7 +1455,9 @@ function buildRekapBerkasCache(pts, docs) {
   const byUser = {};
   (docs || []).forEach(d => { const k = String(d.id_petugas); (byUser[k] = byUser[k] || []).push(d); });
   const pickSlot = (list, types) => {
-    const matches = list.filter(d => types.includes(d.jenis_dokumen));
+    const matches = list
+      .filter(d => types.includes(d.jenis_dokumen))
+      .sort((a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0));
     if (!matches.length) return { label: 'KOSONG', cls: 'bad', url: '', urgent: false, rejected: false, pending: false };
     const top = matches[0];
     const exp = cekStatusKadaluarsa(top.tanggal_kadaluarsa, top.seumur_hidup);
