@@ -953,10 +953,7 @@
           <div id="ambulansMsg"></div>
           <div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>ID</th><th>Nama Unit</th><th>Tipe</th><th>Keterangan</th><th>Ketersediaan</th><th>Aksi</th></tr></thead><tbody id="tbAmbulans"></tbody></table></div>
         </div>
-      </div>
-
-
-        <div class="panel">
+        <div id="panelMultiLokasiGpsAdmin" class="panel admin-only-panel hidden">
           <h2>📍 Multi-Lokasi GPS Presensi (Lokasi Utama Permanen + Titik Sementara)</h2>
           <div class="gps-banner aman" style="margin-bottom:10px;">
             <span>🔒</span>
@@ -986,8 +983,10 @@
             </table>
           </div>
         </div>
+      </div>
 
-      <!-- ADMIN 6: AUDIT LOG -->
+
+              <!-- ADMIN 6: AUDIT LOG -->
       <div id="tab-admin-audit" class="page-tab hidden">
         <div class="panel"><h2>🛡️ Audit Log Aktivitas Sistem</h2><div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Aktor</th><th>Aksi</th><th>Detail</th></tr></thead><tbody id="tbAuditLog"></tbody></table></div></div>
       </div>
@@ -1026,6 +1025,15 @@ async function withSubmitLock(lockKey, btnId, asyncFn) {
 function makeClientRequestId(prefix = 'REQ') { return (window.crypto && crypto.randomUUID) ? `${prefix}_${crypto.randomUUID()}` : `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`; }
 const el = id => document.getElementById(id);
 const isAdminUser = () => !!(currentUser && String(currentUser.role).toUpperCase() === 'ADMIN');
+
+function pastikanAdmin(msgBoxId = '') {
+  if (!isAdminUser()) {
+    if (msgBoxId) showMsg(msgBoxId, 'Akses ditolak: fitur ini khusus akun ADMIN.', false);
+    return false;
+  }
+  return true;
+}
+
 function showMsg(id, text, ok = true) { const box = el(id); if (box) box.innerHTML = text ? `<div class="msg ${ok ? 'ok' : 'err'}">${text}</div>` : ''; }
 function getTodayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 function getCurrentMonthStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
@@ -1143,6 +1151,8 @@ function terapkanVisibilitasRole() {
   const admin = isAdminUser();
   el('adminNavGroup').classList.toggle('hidden', !admin);
   el('panelFotoInstansiAdmin').classList.toggle('hidden', !admin);
+  if (el('panelMultiLokasiGpsAdmin')) el('panelMultiLokasiGpsAdmin').classList.toggle('hidden', !admin);
+  document.querySelectorAll('.admin-only-panel').forEach(p => p.classList.toggle('hidden', !admin));
   document.querySelectorAll('[data-petugas-only="true"]').forEach(btn => btn.classList.toggle('hidden', admin));
 }
 function renderProfilInfo() {
@@ -1325,7 +1335,11 @@ el('kameraPresensi').addEventListener('change', async e => {
     if (!statusHariIni.sudahMasuk) {
       const nowDate = new Date();
       const statusMasuk = tentukanStatusMasuk(currentJadwal, nowDate);
-      const { error } = await sb.from('presensi').insert({ id_petugas: currentUser.id, id_jadwal: currentJadwal.id, tanggal: currentJadwal.tanggal, jam_masuk: nowDate.toISOString(), lat: lastPos.latitude, lng: lastPos.longitude, status: statusMasuk, status_pulang: 'BELUM PULANG', foto_masuk: fotoUrl });
+      const prsPayload = { id_petugas: currentUser.id, id_jadwal: currentJadwal.id, tanggal: currentJadwal.tanggal, jam_masuk: nowDate.toISOString(), lat: lastPos.latitude, lng: lastPos.longitude, status: statusMasuk, status_pulang: 'BELUM PULANG', foto_masuk: fotoUrl };
+      let { error } = await sb.from('presensi').insert({ ...prsPayload, lokasi_presensi_nama: evalLoc.point.nama_lokasi, jarak_presensi_meter: evalLoc.jarak });
+      if (error && /column|lokasi_presensi_nama|jarak_presensi_meter/i.test(error.message)) {
+        ({ error } = await sb.from('presensi').insert(prsPayload));
+      }
       if (error) throw error;
       await catatAudit('PRESENSI_MASUK', `${currentJadwal.tanggal} (${statusMasuk})`);
       showMsg('presensiMsg', statusMasuk === 'TERLAMBAT' ? 'Absen masuk tercatat dengan status TERLAMBAT.' : 'Absen masuk tercatat (TEPAT WAKTU).', true);
@@ -1390,8 +1404,10 @@ el('formUploadBerkas').addEventListener('submit', async e => {
       };
 
       if (existing?.[0]) {
+        const oldUrl = existing[0].file_url || '';
         const { error } = await sb.from('dokumen_petugas').update(payload).eq('id', existing[0].id);
         if (error) throw error;
+        await hapusFileStorageJikaAda(oldUrl);
       } else {
         const { error } = await sb.from('dokumen_petugas').insert(payload);
         if (error && !String(error.message).includes('duplicate key')) throw error;
@@ -2120,8 +2136,10 @@ async function simpanFotoProfil() {
     if (upErr) return showMsg('profilMsg', upErr.message, false);
     const url = sb.storage.from('psc119-media').getPublicUrl(p).data.publicUrl, desc = await extractFaceDescriptorFromFile(file), upd = { foto_profil: url };
     if (desc) upd.face_descriptor = JSON.stringify(desc);
+    const oldAvatarUrl = currentUser.foto_profil || '';
     const { error } = await sb.from('petugas').update(upd).eq('id', currentUser.id);
     if (error) return showMsg('profilMsg', error.message, false);
+    await hapusFileStorageJikaAda(oldAvatarUrl);
     currentUser = { ...currentUser, ...upd }; localStorage.setItem('cekas_user', JSON.stringify(currentUser)); el('heroAvatar').src = url; el('inputFotoProfil').value = '';
     showMsg('profilMsg', 'Foto profil & acuan wajah berhasil tersimpan.', true);
   });
@@ -2279,6 +2297,10 @@ function ambilKoordinatGpsForm() {
 }
 
 async function renderTabelLokasiGps() {
+  if (!isAdminUser()) {
+    if (el('panelMultiLokasiGpsAdmin')) el('panelMultiLokasiGpsAdmin').classList.add('hidden');
+    return;
+  }
   await muatLokasiGps();
   const tb = el('tbLokasiGps');
   if (!tb) return;
@@ -2310,6 +2332,7 @@ async function renderTabelLokasiGps() {
 
 el('formLokasiGps')?.addEventListener('submit', async e => {
   e.preventDefault();
+  if (!pastikanAdmin('lokasiGpsMsg')) return;
   await withSubmitLock('simpanLokasiGps', 'btnSimpanLokasiGps', async () => {
     try {
       const payload = {
@@ -2347,6 +2370,20 @@ async function hapusLokasiGps(id, nama) {
   if (error) return showMsg('lokasiGpsMsg', error.message, false);
   await catatAudit('HAPUS_LOKASI_GPS', nama);
   await renderTabelLokasiGps();
+}
+
+
+function ekstrakStoragePath(publicUrl) {
+  if (!publicUrl) return '';
+  const marker = '/object/public/psc119-media/';
+  const idx = String(publicUrl).indexOf(marker);
+  if (idx === -1) return '';
+  return decodeURIComponent(String(publicUrl).slice(idx + marker.length).split('?')[0]);
+}
+async function hapusFileStorageJikaAda(publicUrl) {
+  const path = ekstrakStoragePath(publicUrl);
+  if (!path) return;
+  try { await sb.storage.from('psc119-media').remove([path]); } catch (_) {}
 }
 
 // --- MODAL PRATINJAU BERKAS ---
