@@ -203,20 +203,31 @@
     .report-table th { background: #e2e8f0; font-weight: 700; }
 
     @page {
-  size: A4; /* bisa Portrait maupun Landscape sesuai dialog print */
-  margin: 10mm 10mm 10mm 10mm;
-}
+      size: A4;
+      margin: 10mm 10mm 10mm 10mm;
+    }
 
-@page landscape_page {
-  size: A4 landscape;
-  margin: 8mm 8mm 8mm 8mm;
-}
+    @page landscape_page {
+      size: A4 landscape;
+      margin: 8mm 8mm 8mm 8mm;
+    }
 
-@media print {
-  body.print-landscape {
-    page: landscape_page;
-  }
-}
+    @media print {
+      html, body {
+        width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        overflow: visible !important;
+      }
+
+      body.print-landscape {
+        page: landscape_page;
+      }
 
       body.report-printing-only #screenLogin,
       body.report-printing-only .sidebar,
@@ -291,9 +302,44 @@
       }
     }
 
-    .bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: rgba(9, 20, 36, 0.96); backdrop-filter: blur(12px); border-top: 1px solid var(--border); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); z-index: 50; justify-content: space-around; }
-    .bnav-btn { background: none; border: none; color: var(--text-muted); font-size: 10px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 4px 8px; position: relative; }
-    .bnav-btn .ico { font-size: 18px; }
+    /* Bottom navigation — terkunci di mobile, disembunyikan tegas di desktop */
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      width: 100%;
+      background: rgba(9, 20, 36, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      z-index: 50;
+      align-items: stretch;
+      justify-content: space-between;
+    }
+    .bnav-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      padding: 4px 2px;
+      position: relative;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bnav-btn .ico { font-size: 20px; line-height: 1.1; }
     .bnav-btn.active { color: var(--accent-blue); }
 
     @media (max-width: 820px) {
@@ -303,6 +349,10 @@
       .bottom-nav { display: flex; }
       .main-area { padding: 14px 14px 96px; }
       .row-2, .row-3, .row-4 { grid-template-columns: 1fr; }
+    }
+
+    @media (min-width: 821px) {
+      .bottom-nav { display: none !important; }
     }
   </style>
 </head>
@@ -502,7 +552,7 @@
               <div><label>Jumlah Kasus</label><input id="opKasus" type="number" min="0" value="0"></div>
               <div><label>Jumlah Rujukan</label><input id="opRujukan" type="number" min="0" value="0"></div>
             </div>
-            <label>Alat Medis &amp; Komunikasi (HT)</label><input id="opKomunikasi" value="Alat medis lengkap, HT & radio berfungsi normal" required>
+            <label>Alat Medis &amp; Komunikasi (HT)</label><input id="opKomunikasi" value="Alat medis lengkap, HT &amp; radio berfungsi normal" required>
             <label>Catatan / Kendala</label><textarea id="opCatatan" rows="2"></textarea>
             <label>Catatan Belum Tuntas (Carryover)</label><textarea id="opCarryover" rows="2"></textarea>
             <button id="btnSubmitOperan" type="submit" class="btn">Kirim Laporan Operan</button>
@@ -749,7 +799,7 @@
           </div>
           <div class="row-2" style="margin-top:10px;">
             <button type="button" class="btn btn-secondary" onclick="generateJadwalBulananOtomatis()">⚡ Isi Otomatis 1 Bulan Penuh</button>
-            <button type="button" class="btn btn-green" onclick="simpanSemuaJadwalInline()">💾 Simpan Semua Perubahan Baris</button>
+            <button id="btnSimpanSemuaJadwal" type="button" class="btn btn-green" onclick="simpanSemuaJadwalInline()">💾 Simpan Semua Perubahan Baris</button>
           </div>
           <div id="adminJadwalMsg"></div>
         </div>
@@ -798,7 +848,7 @@
               <button type="button" class="btn btn-secondary btn-sm" style="height:39px;" onclick="exportRekapOperanCSV()">CSV</button>
             </div>
             <div style="display:flex;align-items:flex-end;">
-              <button type="button" class="btn btn-amber" style="margin-top:0;" onclick="cetakAreaLaporan()">🖨️ Cetak / PDF Laporan</button>
+              <button type="button" class="btn btn-amber" style="margin-top:0;" onclick="cetakAreaLaporan('auto')">🖨️ Cetak / PDF Laporan</button>
             </div>
           </div>
 
@@ -910,12 +960,19 @@ const isAdminUser = () => !!(currentUser && String(currentUser.role).toUpperCase
 function showMsg(id, text, ok = true) { const box = el(id); if (box) box.innerHTML = text ? `<div class="msg ${ok ? 'ok' : 'err'}">${text}</div>` : ''; }
 function getTodayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 function getCurrentMonthStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
+function getLastDayOfMonth(blnStr) { const [y, m] = blnStr.split('-').map(Number); return new Date(y, m, 0).getDate(); }
 function hitungHariCuti(a, b) { if (!a || !b) return 1; return Math.max(1, Math.floor((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000) + 1); }
 function formatWib(iso) {
   if (!iso) return '-';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return String(iso).slice(0, 16).replace('T', ' ');
   return d.toLocaleString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WIB';
+}
+function formatJamWib(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso).slice(11, 16) || '-';
+  return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' });
 }
 
 function toggleMasaBerlakuBerkas(prefix) {
@@ -1082,7 +1139,7 @@ function gantiTab(tab) {
   if (tab === 'jadwal') muatJadwal();
   if (tab === 'riwayat') muatRiwayat();
   if (tab === 'pengajuan') { refreshCurrentUserFromDB(); updateFormPengajuan(); muatPengajuanSaya(); }
-  if (tab === 'admin-petugas') { loadProvinsi(); muatAdminPetugas(); muatAdminBerkas(); muatRekapBerkasPegawai(); muatDropdownAdminUploadBerkas(); }
+  if (tab === 'admin-petugas') { loadProvinsi(); muatAdminPetugas(); muatAdminBerkas(); muatDropdownAdminUploadBerkas(); }
   if (tab === 'admin-jadwal') muatAdminJadwal();
   if (tab === 'admin-surat') { muatFormSuratPenerima(); muatAdminSurat(); }
   if (tab === 'admin-rekap') muatAdminRekap();
@@ -1144,10 +1201,18 @@ function sudahLewatJamSelesai(jadwal) {
   const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
   const startMin = parseJamMenit(jadwal.jam_mulai) ?? 0;
   if (jadwal.lintas_hari || endMin < startMin) {
-    // Shift lintas hari: boleh pulang jika sudah lewat jam_selesai pagi atau masih di rentang malam setelah jam_mulai
     return nowMin >= endMin && nowMin < startMin;
   }
   return nowMin >= endMin;
+}
+function tentukanStatusMasuk(jadwal, nowDate = new Date()) {
+  if (!jadwal?.jam_mulai) return 'TEPAT WAKTU';
+  const startMin = parseJamMenit(jadwal.jam_mulai);
+  if (startMin == null) return 'TEPAT WAKTU';
+  const nowMin = nowDate.getHours() * 60 + nowDate.getMinutes();
+  let diff = nowMin - startMin;
+  if (diff < -720) diff += 1440;
+  return diff > Number(GPS_CONFIG.TOLERANSI_MENIT || 10) ? 'TERLAMBAT' : 'TEPAT WAKTU';
 }
 
 async function muatStatusBeranda() {
@@ -1190,9 +1255,12 @@ el('kameraPresensi').addEventListener('change', async e => {
     if (upErr) throw upErr;
     const fotoUrl = sb.storage.from('psc119-media').getPublicUrl(path).data.publicUrl;
     if (!statusHariIni.sudahMasuk) {
-      const { error } = await sb.from('presensi').insert({ id_petugas: currentUser.id, id_jadwal: currentJadwal.id, tanggal: currentJadwal.tanggal, jam_masuk: new Date().toISOString(), lat: lastPos.latitude, lng: lastPos.longitude, status: 'TEPAT WAKTU', status_pulang: 'BELUM PULANG', foto_masuk: fotoUrl });
+      const nowDate = new Date();
+      const statusMasuk = tentukanStatusMasuk(currentJadwal, nowDate);
+      const { error } = await sb.from('presensi').insert({ id_petugas: currentUser.id, id_jadwal: currentJadwal.id, tanggal: currentJadwal.tanggal, jam_masuk: nowDate.toISOString(), lat: lastPos.latitude, lng: lastPos.longitude, status: statusMasuk, status_pulang: 'BELUM PULANG', foto_masuk: fotoUrl });
       if (error) throw error;
-      await catatAudit('PRESENSI_MASUK', currentJadwal.tanggal); showMsg('presensiMsg', 'Absen masuk tercatat.', true);
+      await catatAudit('PRESENSI_MASUK', `${currentJadwal.tanggal} (${statusMasuk})`);
+      showMsg('presensiMsg', statusMasuk === 'TERLAMBAT' ? 'Absen masuk tercatat dengan status TERLAMBAT.' : 'Absen masuk tercatat (TEPAT WAKTU).', true);
     } else {
       const pulangCepat = !sudahLewatJamSelesai(currentJadwal);
       const statusPulang = pulangCepat ? 'PULANG CEPAT' : 'SUDAH PULANG';
@@ -1269,16 +1337,20 @@ el('formAdminUploadBerkas')?.addEventListener('submit', async e => {
       await catatAudit('ADMIN_UPLOAD_BERKAS', `${jenis} -> ${idPetugas}`);
       showMsg('adminUploadBerkasMsg', 'Berkas berhasil diunggah & divalidasi.', true);
       e.target.reset(); toggleMasaBerlakuBerkas('admBk');
-      await muatAdminBerkas(); await muatRekapBerkasPegawai();
+      await muatAdminBerkas();
     } catch (err) { showMsg('adminUploadBerkasMsg', err.message, false); }
   });
 });
 
 async function muatAdminBerkas() {
-  const [{ data }, { data: allPts }] = await Promise.all([sb.from('dokumen_petugas').select('*').order('tanggal_kadaluarsa', { ascending: true }), sb.from('petugas').select('id, nama, jabatan').eq('status', 'AKTIF').order('nama')]);
+  const [{ data }, { data: allPts }] = await Promise.all([
+    sb.from('dokumen_petugas').select('*').order('tanggal_kadaluarsa', { ascending: true }),
+    sb.from('petugas').select('id, nama, jabatan, nik').eq('status', 'AKTIF').order('nama')
+  ]);
   const ptMap = {}; (allPts || []).forEach(p => { ptMap[p.id] = p; });
   adminBerkasCache = (data || []).map(b => ({ ...b, petugas: ptMap[b.id_petugas] || null }));
   renderAdminBerkasFiltered();
+  buildRekapBerkasCache(allPts || [], data || []);
   renderRekapBerkasPegawai();
 }
 function renderAdminBerkasFiltered() {
@@ -1297,8 +1369,10 @@ function renderAdminBerkasFiltered() {
 async function verifikasiBerkas(id, status) {
   let catatan = null;
   if (status === 'DITOLAK') { catatan = prompt('Catatan perbaikan untuk petugas:'); if (catatan === null) return; }
-  await sb.from('dokumen_petugas').update({ status_verifikasi: status, verified_by: currentUser.nama, verified_at: new Date().toISOString(), catatan_perbaikan: status === 'DITOLAK' ? (catatan || 'Perbaiki berkas.') : null }).eq('id', id);
-  await catatAudit('VERIFIKASI_BERKAS', `${id} -> ${status}`); await muatAdminBerkas(); await muatRekapBerkasPegawai();
+  const { error } = await sb.from('dokumen_petugas').update({ status_verifikasi: status, verified_by: currentUser.nama, verified_at: new Date().toISOString(), catatan_perbaikan: status === 'DITOLAK' ? (catatan || 'Perbaiki berkas.') : null }).eq('id', id);
+  if (error) return showMsg('adminWaReminderMsg', `Gagal memverifikasi berkas: ${error.message}`, false);
+  await catatAudit('VERIFIKASI_BERKAS', `${id} -> ${status}`);
+  await muatAdminBerkas();
 }
 async function salinPengingatBerkasWA() {
   const urgent = adminBerkasCache.filter(b => cekStatusKadaluarsa(b.tanggal_kadaluarsa, b.seumur_hidup).urgent);
@@ -1314,11 +1388,7 @@ async function salinPengingatSuratWA() {
 }
 
 // Rekap Berkas per Pegawai + Link File Langsung
-async function muatRekapBerkasPegawai() {
-  const [{ data: pts }, { data: docs }] = await Promise.all([
-    sb.from('petugas').select('id, nama, jabatan, nik').eq('status', 'AKTIF').order('nama'),
-    sb.from('dokumen_petugas').select('*').order('created_at', { ascending: false })
-  ]);
+function buildRekapBerkasCache(pts, docs) {
   const wajib = ['KTP', 'SIM', 'NPWP', 'SERTIFIKAT_PELATIHAN'];
   const byUser = {};
   (docs || []).forEach(d => { const k = String(d.id_petugas); (byUser[k] = byUser[k] || []).push(d); });
@@ -1341,7 +1411,6 @@ async function muatRekapBerkasPegawai() {
     const all = [ktp, sim, npwp, sert, prof, bpjs];
     return { nama: p.nama, jabatan: p.jabatan || '-', nik: p.nik || '-', wajibValid, wajibTotal: wajib.length, ktp, sim, npwp, sert, prof, bpjs, hasUrgent: all.some(x=>x.urgent), hasRejected: all.some(x=>x.rejected), hasPending: all.some(x=>x.pending), belumLengkap: wajibValid < wajib.length };
   });
-  renderRekapBerkasPegawai();
 }
 function renderRekapBerkasPegawai() {
   const tb = el('tbRekapBerkasPegawai'); if (!tb) return;
@@ -1372,7 +1441,7 @@ function cetakLaporanRekapBerkas() {
   if (!area) return;
   area.innerHTML = `<div class="report-sheet"><div class="report-kop"><div><h4>Rekap Kelengkapan Berkas Pegawai</h4><p>PSC 119 Dinkes Kab. Garut • Tanggal: ${getTodayStr()}</p></div></div><table class="report-table"><thead><tr><th>Pegawai</th><th>Wajib</th><th>KTP</th><th>SIM</th><th>NPWP</th><th>Sertifikat</th><th>STR/SIP/SK</th><th>BPJS/Bank</th></tr></thead><tbody>${rekapBerkasRowsCache.map(r => `<tr><td><b>${r.nama}</b></td><td>${r.wajibValid}/${r.wajibTotal}</td><td>${r.ktp.label}${r.ktp.url?` (${r.ktp.url})`:''}</td><td>${r.sim.label}${r.sim.url?` (${r.sim.url})`:''}</td><td>${r.npwp.label}${r.npwp.url?` (${r.npwp.url})`:''}</td><td>${r.sert.label}${r.sert.url?` (${r.sert.url})`:''}</td><td>${r.prof.label}${r.prof.url?` (${r.prof.url})`:''}</td><td>${r.bpjs.label}${r.bpjs.url?` (${r.bpjs.url})`:''}</td></tr>`).join('')}</tbody></table></div>`;
   gantiTab('admin-rekap');
-  cetakAreaLaporan();
+  cetakAreaLaporan('portrait');
 }
 
 // Laporan Resmi Lengkap + Grafik Canvas + Ketepatan & Keterlambatan
@@ -1380,7 +1449,7 @@ function hitungMenitTerlambat(presensiRow, jadwalRow, tolMenit = GPS_CONFIG.TOLE
   if (!presensiRow?.jam_masuk) return 0;
   const st = String(presensiRow.status || '').toUpperCase();
   if (jadwalRow?.jam_mulai) {
-    const masukMin = parseJamMenit(formatWib(presensiRow.jam_masuk));
+    const masukMin = parseJamMenit(formatJamWib(presensiRow.jam_masuk));
     const mulaiMin = parseJamMenit(jadwalRow.jam_mulai);
     if (masukMin != null && mulaiMin != null) {
       let diff = masukMin - mulaiMin;
@@ -1425,8 +1494,7 @@ function renderRekapKpiCards(cards) {
 
 async function bukaLaporanJadwalResmi() {
   const bln = el('bulanRekapExport').value || getCurrentMonthStr();
-  const [y, m] = bln.split('-').map(Number);
-  const last = new Date(y, m, 0).getDate();
+  const last = getLastDayOfMonth(bln);
   const startTgl = `${bln}-01`, endTgl = `${bln}-${String(last).padStart(2, '0')}`;
   const [{ data: pts }, { data: jdws }, { data: prs }] = await Promise.all([
     sb.from('petugas').select('id, nama, jabatan').eq('status', 'AKTIF').order('nama'),
@@ -1460,9 +1528,9 @@ async function bukaLaporanJadwalResmi() {
     const masukMins = [], pulangMins = [];
     let jmlTelat = 0, menitTelat = 0, jmlPulang = 0;
     pRows.forEach(pr => {
-      const mIn = parseJamMenit(formatWib(pr.jam_masuk));
+      const mIn = parseJamMenit(formatJamWib(pr.jam_masuk));
       if (mIn != null) masukMins.push(mIn);
-      const mOut = parseJamMenit(formatWib(pr.jam_pulang));
+      const mOut = parseJamMenit(formatJamWib(pr.jam_pulang));
       if (mOut != null) { pulangMins.push(mOut); jmlPulang++; }
       const jRef = jdwById[pr.id_jadwal] || jdwMap[`${pr.id_petugas}_${pr.tanggal}`];
       const telat = hitungMenitTerlambat(pr, jRef, GPS_CONFIG.TOLERANSI_MENIT);
@@ -1520,7 +1588,8 @@ async function bukaLaporanJadwalResmi() {
 
 async function bukaLaporanOperanResmi() {
   const bln = el('bulanRekapExport').value || getCurrentMonthStr();
-  const { data } = await sb.from('operan_shift').select('*').gte('waktu_laporan', `${bln}-01T00:00:00Z`).lte('waktu_laporan', `${bln}-31T23:59:59Z`).order('waktu_laporan', { ascending: false });
+  const last = String(getLastDayOfMonth(bln)).padStart(2, '0');
+  const { data } = await sb.from('operan_shift').select('*').gte('waktu_laporan', `${bln}-01T00:00:00Z`).lte('waktu_laporan', `${bln}-${last}T23:59:59Z`).order('waktu_laporan', { ascending: false });
   const list = data || [];
   const confirmed = list.filter(o => o.status_konfirmasi === 'DIKONFIRMASI').length;
   const totalPanggilan = list.reduce((a,b)=>a+Number(b.jumlah_panggilan||0),0);
@@ -1563,31 +1632,21 @@ async function bukaLaporanOperanResmi() {
       </div>
     </div>`;
 }
+
 function cetakAreaLaporan(mode = 'auto') {
   const area = el('reportPrintArea');
-  if (!area || !area.innerHTML.trim()) {
-    return alert('Buka Laporan Jadwal atau Operan terlebih dahulu.');
-  }
-
+  if (!area || !area.innerHTML.trim()) return alert('Buka Laporan Jadwal atau Operan terlebih dahulu.');
   let useLandscape = false;
-  if (mode === 'landscape') {
-    useLandscape = true;
-  } else if (mode === 'portrait') {
-    useLandscape = false;
-  } else {
-    // Otomatis landscape jika tabel punya banyak kolom (mis. rekap jadwal 31 hari)
-    const thCount = area.querySelectorAll('thead th').length;
-    useLandscape = thCount >= 15;
-  }
+  if (mode === 'landscape') useLandscape = true;
+  else if (mode === 'portrait') useLandscape = false;
+  else useLandscape = area.querySelectorAll('thead th').length >= 15;
 
   document.body.classList.add('report-printing-only');
   document.body.classList.toggle('print-landscape', useLandscape);
-
   const cleanup = () => {
     document.body.classList.remove('report-printing-only');
     document.body.classList.remove('print-landscape');
   };
-
   window.addEventListener('afterprint', cleanup, { once: true });
   window.print();
   setTimeout(cleanup, 1200);
@@ -1603,18 +1662,30 @@ el('formKirimSurat').addEventListener('submit', async e => {
     try {
       const d = getSelectedSuratPayload(); if (!d.penerima.length) throw new Error('Pilih minimal 1 penerima.');
       let fileUrl = ''; const file = el('stFile').files[0];
-      if (file) { const p = `surat-tugas/${Date.now()}_${file.name}`; await sb.storage.from('psc119-media').upload(p, file); fileUrl = sb.storage.from('psc119-media').getPublicUrl(p).data.publicUrl; }
+      if (file) { const p = `surat-tugas/${Date.now()}_${file.name}`; const { error: upErr } = await sb.storage.from('psc119-media').upload(p, file); if (upErr) throw upErr; fileUrl = sb.storage.from('psc119-media').getPublicUrl(p).data.publicUrl; }
       const { data: suratRows, error } = await sb.from('surat_tugas').insert({ nomor_surat: d.nomor_surat, perihal: d.perihal, tujuan_lokasi: d.tujuan_lokasi, tanggal_mulai: d.tanggal_mulai, tanggal_selesai: d.tanggal_selesai, unit_ambulans: d.unit_ambulans, dasar_penugasan: d.dasar_penugasan, isi_ringkas: d.isi_ringkas, file_url: fileUrl, status_siklus: d.status_siklus, snapshot_json: d, dibuat_oleh_id: currentUser.id, dibuat_oleh_nama: currentUser.nama }).select().limit(1);
       if (error) throw error;
-      await sb.from('surat_tugas_penerima').insert(d.penerima.map(p => ({ id_surat: suratRows[0].id, id_petugas: p.id_petugas, nama_petugas: p.nama_petugas, status_baca: 'BELUM_DIBACA' })));
+      const { error: recErr } = await sb.from('surat_tugas_penerima').insert(d.penerima.map(p => ({ id_surat: suratRows[0].id, id_petugas: p.id_petugas, nama_petugas: p.nama_petugas, status_baca: 'BELUM_DIBACA' })));
+      if (recErr) throw recErr;
       await catatAudit('KIRIM_SURAT_TUGAS', d.nomor_surat); showMsg('adminSuratMsg', 'Surat tugas terkirim.', true); e.target.reset(); muatAdminSurat(); muatNotifikasiDanPeringatan();
     } catch (err) { showMsg('adminSuratMsg', err.message, false); }
   });
 });
 async function muatAdminSurat() { const [{ data: surats }, { data: recs }] = await Promise.all([sb.from('surat_tugas').select('*').order('created_at', { ascending: false }).limit(25), sb.from('surat_tugas_penerima').select('*')]); el('tbAdminSurat').innerHTML = (surats||[]).map(s=>`<tr><td><b>${s.nomor_surat}</b></td><td>${s.perihal}</td><td>${s.tanggal_mulai} s/d ${s.tanggal_selesai}</td><td><span class="pill">${s.status_siklus}</span></td><td>${(recs||[]).filter(r=>r.id_surat===s.id).map(r=>`${r.nama_petugas} <span class="pill">${r.status_baca}</span>`).join('<br>')||'-'}</td><td>${s.file_url?`<a href="${s.file_url}" target="_blank">File</a>`:'Builder'}</td></tr>`).join('') || '<tr><td colspan="6">Kosong.</td></tr>'; }
 async function muatSuratMasuk() { const { data: recs } = await sb.from('surat_tugas_penerima').select('*, surat_tugas(*)').eq('id_petugas', currentUser.id).order('created_at', { ascending: false }); el('tbSuratMasuk').innerHTML = (recs||[]).map(r=>{const s=r.surat_tugas||{};return`<tr><td><b>${s.nomor_surat||'-'}</b></td><td>${s.perihal||'-'}</td><td>${s.tanggal_mulai||''} s/d ${s.tanggal_selesai||''}</td><td>${s.dibuat_oleh_nama||'-'}</td><td><span class="pill">${r.status_baca}</span></td><td><button class="btn btn-blue btn-sm" onclick="bukaSuratTugas('${r.id}','${s.id}')">Buka</button> ${r.status_baca!=='DIKONFIRMASI'?`<button class="btn btn-green btn-sm" onclick="konfirmasiSuratTugas('${r.id}')">Terima</button>`:''}</td></tr>`; }).join('') || '<tr><td colspan="6">Kosong.</td></tr>'; }
-async function bukaSuratTugas(recId, suratId) { await sb.from('surat_tugas_penerima').update({ status_baca: 'DIBACA', waktu_baca: new Date().toISOString() }).eq('id', recId).eq('status_baca', 'BELUM_DIBACA'); const { data: rows } = await sb.from('surat_tugas').select('*').eq('id', suratId).limit(1); const s = rows?.[0]; if (!s) return; const box = el('detailSuratBox'); box.classList.remove('hidden'); box.innerHTML = `<h3>${s.nomor_surat} — ${s.perihal}</h3><p>${s.isi_ringkas||'-'}</p>`; await muatNotifikasiDanPeringatan(); await muatSuratMasuk(); }
-async function konfirmasiSuratTugas(recId) { await sb.from('surat_tugas_penerima').update({ status_baca: 'DIKONFIRMASI', waktu_konfirmasi: new Date().toISOString() }).eq('id', recId); await muatNotifikasiDanPeringatan(); await muatSuratMasuk(); }
+async function bukaSuratTugas(recId, suratId) {
+  const { error: uErr } = await sb.from('surat_tugas_penerima').update({ status_baca: 'DIBACA', waktu_baca: new Date().toISOString() }).eq('id', recId).eq('status_baca', 'BELUM_DIBACA');
+  if (uErr) return alert(`Gagal memperbarui status baca: ${uErr.message}`);
+  const { data: rows } = await sb.from('surat_tugas').select('*').eq('id', suratId).limit(1);
+  const s = rows?.[0]; if (!s) return;
+  const box = el('detailSuratBox'); box.classList.remove('hidden'); box.innerHTML = `<h3>${s.nomor_surat} — ${s.perihal}</h3><p>${s.isi_ringkas||'-'}</p>`;
+  await muatNotifikasiDanPeringatan(); await muatSuratMasuk();
+}
+async function konfirmasiSuratTugas(recId) {
+  const { error } = await sb.from('surat_tugas_penerima').update({ status_baca: 'DIKONFIRMASI', waktu_konfirmasi: new Date().toISOString() }).eq('id', recId);
+  if (error) return alert(`Gagal konfirmasi surat: ${error.message}`);
+  await muatNotifikasiDanPeringatan(); await muatSuratMasuk();
+}
 
 // Petugas & Wilayah
 function getSelectedText(id) { const s = el(id); return (s && s.value) ? (s.options[s.selectedIndex]?.text || '') : ''; }
@@ -1635,8 +1706,17 @@ function renderDaftarPetugasFiltered() {
     return `<tr><td><b>${p.nama}</b><br><span style="color:var(--text-muted)">${p.nik||'-'}</span></td><td>${p.jabatan||'-'} • Cuti: <b>${p.jatah_cuti}</b></td><td>${[p.alamat,p.kecamatan,p.kabupaten].filter(Boolean).join(', ')||'-'}</td><td><span class="pill">${p.role}</span></td><td><span class="pill ${isNonaktif?'bad':'ok'}">${p.status}</span></td><td><button class="btn btn-blue btn-sm" onclick="mulaiEditPetugas('${p.id}')">Edit</button> ${!isSelf?`<button class="btn btn-amber btn-sm" onclick="toggleStatusPetugas('${p.id}','${p.status}')">${isNonaktif?'Aktifkan':'Nonaktifkan'}</button>`:''} ${isNonaktif&&!isSelf?`<button class="btn btn-sm" onclick="hapusPetugasPermanen('${p.id}','${p.nama}')">Hapus</button>`:''}</td></tr>`;
   }).join('') || '<tr><td colspan="6">Kosong.</td></tr>';
 }
-async function toggleStatusPetugas(id, cur) { await sb.from('petugas').update({ status: String(cur).toUpperCase() === 'AKTIF' ? 'NONAKTIF' : 'AKTIF' }).eq('id', id); muatAdminPetugas(); }
-async function hapusPetugasPermanen(id, nama) { if (!confirm(`Hapus permanen "${nama}"?`)) return; await sb.from('petugas').delete().eq('id', id); muatAdminPetugas(); }
+async function toggleStatusPetugas(id, cur) {
+  const { error } = await sb.from('petugas').update({ status: String(cur).toUpperCase() === 'AKTIF' ? 'NONAKTIF' : 'AKTIF' }).eq('id', id);
+  if (error) return showMsg('adminPetugasMsg', `Gagal mengubah status: ${error.message}`, false);
+  muatAdminPetugas();
+}
+async function hapusPetugasPermanen(id, nama) {
+  if (!confirm(`Hapus permanen "${nama}"?`)) return;
+  const { error } = await sb.from('petugas').delete().eq('id', id);
+  if (error) return showMsg('adminPetugasMsg', `Gagal menghapus petugas: ${error.message}`, false);
+  muatAdminPetugas();
+}
 function mulaiEditPetugas(id) {
   const p = daftarPetugasAdmin.find(x => String(x.id) === String(id)); if (!p) return;
   el('ptEditId').value = p.id; el('judulFormPetugas').textContent = `✏️ Edit Petugas: ${p.nama}`; el('editPetugasBanner').classList.remove('hidden'); el('ptPassword').required = false;
@@ -1661,19 +1741,19 @@ el('formTambahPetugas').addEventListener('submit', async e => {
         const { error } = await sb.from('petugas').insert(payload); if (error) throw error;
         showMsg('adminPetugasMsg', 'Petugas ditambahkan.', true); e.target.reset();
       }
-      muatAdminPetugas(); muatRekapBerkasPegawai(); muatDropdownAdminUploadBerkas();
+      await muatAdminPetugas(); await muatAdminBerkas(); await muatDropdownAdminUploadBerkas();
     } catch (err) { showMsg('adminPetugasMsg', err.message, false); }
   });
 });
 
-// Jadwal, Operan, Tukar Shift, Pengajuan, Rekap, Ambulans, Audit
+// Jadwal Inline (dengan Simpan Semua Perubahan Baris yang aktif)
 async function muatAdminJadwal() {
   const { data: pts } = await sb.from('petugas').select('id, nama, role').eq('status', 'AKTIF').order('nama');
   const sel = el('jdwPetugas'), prev = sel.value;
   sel.innerHTML = (pts||[]).map(p=>`<option value="${p.id}" data-nama="${p.nama}">${p.nama}</option>`).join('');
   if (prev && (pts||[]).some(p=>String(p.id)===String(prev))) sel.value = prev;
   if (!sel.value) return;
-  const bln = el('adminBulanJadwal').value || getCurrentMonthStr(), [y,m] = bln.split('-').map(Number), days = new Date(y,m,0).getDate();
+  const bln = el('adminBulanJadwal').value || getCurrentMonthStr(), days = getLastDayOfMonth(bln);
   const { data: jdws } = await sb.from('jadwal').select('*').eq('id_petugas', sel.value).gte('tanggal', `${bln}-01`).lte('tanggal', `${bln}-${String(days).padStart(2,'0')}`);
   const map = {}; (jdws||[]).forEach(r => { map[r.tanggal] = r; });
   inlineEditingDates.clear(); inlineJadwalRows = [];
@@ -1690,24 +1770,59 @@ function renderTabelJadwalInline() {
 function toggleEditInline(tgl) { if (inlineEditingDates.has(tgl)) inlineEditingDates.delete(tgl); else inlineEditingDates.add(tgl); renderTabelJadwalInline(); }
 async function simpanBarisInline(idx) {
   const sel = el('jdwPetugas'), opt = sel.options[sel.selectedIndex], r = inlineJadwalRows[idx], shift = el('ij_shift_'+idx).value;
-  await sb.from('jadwal').upsert({ id_petugas: sel.value, nama_petugas: opt.dataset.nama, tanggal: r.tanggal, shift, jam_mulai: el('ij_mulai_'+idx).value, jam_selesai: el('ij_selesai_'+idx).value, lintas_hari: ['MALAM','Siang_S12','SIANG-MALAM','MALAM-PAGI','JAGA_24JAM'].includes(shift), toleransi_menit: GPS_CONFIG.TOLERANSI_MENIT, status: shift==='LIBUR'?'LIBUR':'BERTUGAS' }, { onConflict: 'id_petugas,tanggal' });
+  const { error } = await sb.from('jadwal').upsert({ id_petugas: sel.value, nama_petugas: opt.dataset.nama, tanggal: r.tanggal, shift, jam_mulai: el('ij_mulai_'+idx).value, jam_selesai: el('ij_selesai_'+idx).value, lintas_hari: ['MALAM','Siang_S12','SIANG-MALAM','MALAM-PAGI','JAGA_24JAM'].includes(shift), toleransi_menit: GPS_CONFIG.TOLERANSI_MENIT, status: shift==='LIBUR'?'LIBUR':'BERTUGAS' }, { onConflict: 'id_petugas,tanggal' });
+  if (error) return showMsg('adminJadwalMsg', `Gagal menyimpan baris ${r.tanggal}: ${error.message}`, false);
+  showMsg('adminJadwalMsg', `Baris ${r.tanggal} disimpan.`, true);
   muatAdminJadwal();
 }
-async function simpanSemuaJadwalInline() { showMsg('adminJadwalMsg', 'Gunakan tombol Simpan per baris atau Isi Otomatis 1 Bulan.', true); }
+async function simpanSemuaJadwalInline() {
+  await withSubmitLock('simpanSemuaJadwal', 'btnSimpanSemuaJadwal', async () => {
+    const sel = el('jdwPetugas'); if (!sel.value) return;
+    const opt = sel.options[sel.selectedIndex];
+    const toSave = [];
+    inlineJadwalRows.forEach((r, idx) => {
+      if (!inlineEditingDates.has(r.tanggal)) return;
+      const shEl = el('ij_shift_' + idx), mEl = el('ij_mulai_' + idx), sEl = el('ij_selesai_' + idx);
+      if (!shEl || !mEl || !sEl) return;
+      const shift = shEl.value;
+      toSave.push({
+        id_petugas: sel.value, nama_petugas: opt.dataset.nama, tanggal: r.tanggal, shift,
+        jam_mulai: mEl.value, jam_selesai: sEl.value,
+        lintas_hari: ['MALAM','Siang_S12','SIANG-MALAM','MALAM-PAGI','JAGA_24JAM'].includes(shift),
+        toleransi_menit: GPS_CONFIG.TOLERANSI_MENIT, status: shift === 'LIBUR' ? 'LIBUR' : 'BERTUGAS'
+      });
+    });
+    if (!toSave.length) return showMsg('adminJadwalMsg', 'Tidak ada baris yang sedang diedit. Klik tombol Edit pada baris terlebih dahulu.', false);
+    const { error } = await sb.from('jadwal').upsert(toSave, { onConflict: 'id_petugas,tanggal' });
+    if (error) return showMsg('adminJadwalMsg', `Gagal menyimpan semua baris: ${error.message}`, false);
+    showMsg('adminJadwalMsg', `${toSave.length} baris jadwal berhasil disimpan.`, true);
+    await muatAdminJadwal();
+  });
+}
 async function generateJadwalBulananOtomatis() {
   const sel = el('jdwPetugas'); if (!sel.value) return;
-  const opt = sel.options[sel.selectedIndex], bln = el('adminBulanJadwal').value || getCurrentMonthStr(), [y,m] = bln.split('-').map(Number), days = new Date(y,m,0).getDate(), sh = el('jdwShift').value;
-  const rows = Array.from({ length: days }, (_, i) => { const tgl = `${bln}-${String(i+1).padStart(2,'0')}`; return { id_petugas: sel.value, nama_petugas: opt.dataset.nama, tanggal: tgl, shift: sh, jam_mulai: '08:00', jam_selesai: '16:00', lintas_hari: false, toleransi_menit: GPS_CONFIG.TOLERANSI_MENIT, status: sh==='LIBUR'?'LIBUR':'BERTUGAS' }; });
-  await sb.from('jadwal').upsert(rows, { onConflict: 'id_petugas,tanggal' });
+  const opt = sel.options[sel.selectedIndex], bln = el('adminBulanJadwal').value || getCurrentMonthStr(), days = getLastDayOfMonth(bln), sh = el('jdwShift').value;
+  const rows = Array.from({ length: days }, (_, i) => { const tgl = `${bln}-${String(i+1).padStart(2,'0')}`; return { id_petugas: sel.value, nama_petugas: opt.dataset.nama, tanggal: tgl, shift: sh, jam_mulai: '08:00', jam_selesai: '16:00', lintas_hari: ['MALAM','Siang_S12','JAGA_24JAM'].includes(sh), toleransi_menit: GPS_CONFIG.TOLERANSI_MENIT, status: sh==='LIBUR'?'LIBUR':'BERTUGAS' }; });
+  const { error } = await sb.from('jadwal').upsert(rows, { onConflict: 'id_petugas,tanggal' });
+  if (error) return showMsg('adminJadwalMsg', error.message, false);
   showMsg('adminJadwalMsg', `Jadwal ${days} hari dibuat.`, true); muatAdminJadwal();
 }
 
-async function muatAmbulans() { const { data } = await sb.from('ambulans').select('*').order('id'); daftarAmbulans = data || []; if (el('opPilihAmbulans')) el('opPilihAmbulans').innerHTML = '<option value="">-- Pilih Unit Ambulans --</option>' + daftarAmbulans.filter(u=>u.tersedia!==false).map(u=>`<option value="${u.nama_unit}">${u.nama_unit}</option>`).join(''); renderOpSelectedUnits(); if (el('laUnit')) el('laUnit').innerHTML = daftarAmbulans.map(u=>`<option value="${u.nama_unit}">${u.nama_unit}</option>`).join(''); }
+async function muatAmbulans() {
+  const { data } = await sb.from('ambulans').select('*').order('id');
+  daftarAmbulans = data || [];
+  if (el('opPilihAmbulans')) el('opPilihAmbulans').innerHTML = '<option value="">-- Pilih Unit Ambulans --</option>' + daftarAmbulans.filter(u=>u.tersedia!==false).map(u=>`<option value="${u.nama_unit}">${u.nama_unit}</option>`).join('');
+  renderOpSelectedUnits();
+  if (el('laUnit')) el('laUnit').innerHTML = daftarAmbulans.map(u=>`<option value="${u.nama_unit}">${u.nama_unit}</option>`).join('');
+}
 function renderOpSelectedUnits() { const box = el('opSelectedUnits'); if (box) box.innerHTML = opUnitsState.map((u,i)=>`<div class="fleet-box"><strong>${u.nama}</strong><button type="button" class="btn btn-sm" onclick="opUnitsState.splice(${i},1);renderOpSelectedUnits();">Hapus</button></div>`).join('') || '<div style="color:var(--text-muted);font-size:12px;">Belum ada unit dipilih.</div>'; }
 function tambahUnitOperan() { const n = el('opPilihAmbulans').value; if (n && !opUnitsState.some(x=>x.nama===n)) { opUnitsState.push({ nama:n }); renderOpSelectedUnits(); } }
 async function muatDaftarPetugasDropdown() { const { data } = await sb.from('petugas').select('id, nama').eq('status', 'AKTIF').order('nama'); const opts = (data||[]).filter(p=>p.id!==currentUser.id).map(p=>`<option value="${p.nama}" data-id="${p.id}">${p.nama}</option>`).join(''); if (el('opPenerima')) el('opPenerima').innerHTML = opts; if (el('tsRekan')) el('tsRekan').innerHTML = opts; }
+
+// Antrean Offline
 function getOfflineQueue() { try { return JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY)||'[]'); } catch (_) { return []; } }
 function saveOfflineQueue(q) { localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(q)); updateOfflineBanner(); }
+function enqueueOfflineItem(table, payload) { const q = getOfflineQueue(); q.push({ table, payload, ts: Date.now() }); saveOfflineQueue(q); }
 function updateOfflineBanner() { const box = el('alertOfflineGlobal'); if (!box) return; const q = getOfflineQueue(); if (!navigator.onLine || q.length) { box.classList.remove('hidden'); box.innerHTML = `📡 Mode Offline / Antrean: <b>${q.length}</b> item.`; } else box.classList.add('hidden'); }
 async function flushOfflineQueue() {
   if (!navigator.onLine) return;
@@ -1724,7 +1839,10 @@ el('formOperan').addEventListener('submit', async e => {
   await withSubmitLock('operan', 'btnSubmitOperan', async () => {
     if (!opUnitsState.length) return showMsg('operanMsg', 'Pilih minimal 1 unit.', false);
     const unitStatus = opUnitsState.map(u=>u.nama).join(', ');
-    await sb.from('operan_shift').insert({ petugas_menyerahkan: currentUser.nama, petugas_menerima: el('opPenerima').value, shift: el('opShift').value, unit_ambulans: unitStatus, kondisi_ambulans: unitStatus, alat_medis: el('opKomunikasi').value, jumlah_panggilan: Number(el('opPanggilan').value||0), jumlah_kasus: Number(el('opKasus').value||0), jumlah_rujukan: Number(el('opRujukan').value||0), catatan_kendala: el('opCatatan').value, catatan_belum_tuntas: el('opCarryover').value });
+    const payload = { petugas_menyerahkan: currentUser.nama, petugas_menerima: el('opPenerima').value, shift: el('opShift').value, unit_ambulans: unitStatus, kondisi_ambulans: unitStatus, alat_medis: el('opKomunikasi').value, jumlah_panggilan: Number(el('opPanggilan').value||0), jumlah_kasus: Number(el('opKasus').value||0), jumlah_rujukan: Number(el('opRujukan').value||0), catatan_kendala: el('opCatatan').value, catatan_belum_tuntas: el('opCarryover').value };
+    if (!navigator.onLine) { enqueueOfflineItem('operan_shift', payload); showMsg('operanMsg', 'Offline: operan masuk antrean kirim otomatis.', true); e.target.reset(); opUnitsState = []; renderOpSelectedUnits(); return; }
+    const { error } = await sb.from('operan_shift').insert(payload);
+    if (error) { enqueueOfflineItem('operan_shift', payload); return showMsg('operanMsg', `Koneksi bermasalah, masuk antrean offline (${error.message}).`, false); }
     showMsg('operanMsg', 'Operan tersimpan.', true); e.target.reset(); opUnitsState = []; renderOpSelectedUnits(); muatOperan();
   });
 });
@@ -1740,7 +1858,16 @@ async function konfirmasiOperanShift(id) {
   await catatAudit('KONFIRMASI_OPERAN', id); showMsg('operanMsg', 'Operan shift berhasil dikonfirmasi.', true); await muatOperan(); await muatNotifikasiDanPeringatan();
 }
 
-el('formLogArmada').addEventListener('submit', async e => { e.preventDefault(); await withSubmitLock('logArmada', 'btnSubmitLogArmada', async () => { await sb.from('log_armada').insert({ tanggal: el('laTanggal').value, unit: el('laUnit').value, jenis: el('laJenis').value, odometer: Number(el('laOdo').value||0), bbm: el('laBbm').value, keterangan: el('laKet').value, id_petugas: currentUser.id, nama_petugas: currentUser.nama }); showMsg('logArmadaMsg', 'Tersimpan.', true); e.target.reset(); muatLogArmada(); }); });
+el('formLogArmada').addEventListener('submit', async e => {
+  e.preventDefault();
+  await withSubmitLock('logArmada', 'btnSubmitLogArmada', async () => {
+    const payload = { tanggal: el('laTanggal').value, unit: el('laUnit').value, jenis: el('laJenis').value, odometer: Number(el('laOdo').value||0), bbm: el('laBbm').value, keterangan: el('laKet').value, id_petugas: currentUser.id, nama_petugas: currentUser.nama };
+    if (!navigator.onLine) { enqueueOfflineItem('log_armada', payload); showMsg('logArmadaMsg', 'Offline: log armada masuk antrean kirim.', true); e.target.reset(); return; }
+    const { error } = await sb.from('log_armada').insert(payload);
+    if (error) { enqueueOfflineItem('log_armada', payload); return showMsg('logArmadaMsg', `Gagal kirim langsung, masuk antrean offline (${error.message}).`, false); }
+    showMsg('logArmadaMsg', 'Tersimpan.', true); e.target.reset(); muatLogArmada();
+  });
+});
 async function muatLogArmada() { const { data } = await sb.from('log_armada').select('*').order('created_at', { ascending: false }).limit(25); el('tbLogArmada').innerHTML = (data||[]).map(r=>`<tr><td>${r.tanggal}</td><td>${r.unit}</td><td>${r.jenis}</td><td>${r.odometer}</td><td>${r.bbm||'-'}</td><td>${r.keterangan}</td><td>${r.nama_petugas||'-'}</td></tr>`).join('') || '<tr><td colspan="7">Kosong.</td></tr>'; el('ringkasanArmadaGrid').innerHTML = daftarAmbulans.map(u=>`<div class="fleet-box"><strong>${u.nama_unit}</strong>${u.tipe_ambulans}</div>`).join(''); }
 
 function updateFormTukarShift() { if (el('lblTsShiftTarget')) el('lblTsShiftTarget').textContent = el('tsJenis')?.value === 'BACKUP' ? 'Jadwal Gabungan Rekan (Double / 24 Jam)' : 'Jadwal Rekan Setelah Tukar'; }
@@ -1749,7 +1876,9 @@ el('formTukarShift').addEventListener('submit', async e => {
   await withSubmitLock('tukarShift', 'btnSubmitTukarShift', async () => {
     try {
       const opt = el('tsRekan').options[el('tsRekan').selectedIndex], jenis = el('tsJenis')?.value || 'TUKAR', reqId = makeClientRequestId('TS');
-      const { error } = await sb.from('tukar_shift').insert({ tanggal: el('tsTanggal').value, pemohon_id: currentUser.id, pemohon_nama: currentUser.nama, rekan_id: opt?.dataset.id, rekan_nama: el('tsRekan').value, jenis_perubahan: jenis, shift_asal: el('tsShiftAsal')?.value || null, shift_target: el('tsShiftTarget')?.value || null, client_request_id: reqId, alasan: el('tsAlasan').value, status: 'PENDING' });
+      const payload = { tanggal: el('tsTanggal').value, pemohon_id: currentUser.id, pemohon_nama: currentUser.nama, rekan_id: opt?.dataset.id, rekan_nama: el('tsRekan').value, jenis_perubahan: jenis, shift_asal: el('tsShiftAsal')?.value || null, shift_target: el('tsShiftTarget')?.value || null, client_request_id: reqId, alasan: el('tsAlasan').value, status: 'PENDING' };
+      if (!navigator.onLine) { enqueueOfflineItem('tukar_shift', payload); showMsg('tukarShiftMsg', 'Offline: pengajuan tukar shift masuk antrean kirim.', true); e.target.reset(); updateFormTukarShift(); return; }
+      const { error } = await sb.from('tukar_shift').insert(payload);
       if (error && !String(error.message).includes('duplicate key')) throw error;
       showMsg('tukarShiftMsg', 'Pengajuan terkirim.', true); e.target.reset(); updateFormTukarShift(); muatTukarShift();
     } catch (err) { showMsg('tukarShiftMsg', err.message, false); }
@@ -1757,8 +1886,8 @@ el('formTukarShift').addEventListener('submit', async e => {
 });
 async function muatTukarShift() { const { data } = await sb.from('tukar_shift').select('*').order('created_at', { ascending: false }).limit(20); el('tbTukarShift').innerHTML = (data||[]).map(r=>`<tr><td>${r.tanggal}</td><td><span class="pill ${r.jenis_perubahan==='BACKUP'?'warn':''}">${r.jenis_perubahan||'TUKAR'}</span></td><td>${r.pemohon_nama} → ${r.rekan_nama}</td><td>${r.shift_target||'-'}</td><td>${r.alasan}</td><td><span class="pill">${r.status}</span></td></tr>`).join('') || '<tr><td colspan="6">Kosong.</td></tr>'; }
 
-async function muatJadwal() { const bln = el('filterBulanJadwal').value || getCurrentMonthStr(), [y,m] = bln.split('-').map(Number), last = new Date(y,m,0).getDate(); const { data } = await sb.from('jadwal').select('*').eq('id_petugas', currentUser.id).gte('tanggal', `${bln}-01`).lte('tanggal', `${bln}-${String(last).padStart(2,'0')}`).order('tanggal'); el('tbJadwal').innerHTML = (data||[]).map(r=>`<tr><td>${r.tanggal}</td><td>${r.shift}</td><td>${r.jam_mulai}-${r.jam_selesai}</td><td>${r.lintas_hari?'Ya':'Tidak'}</td><td>${r.status}</td></tr>`).join('') || '<tr><td colspan="5">Kosong.</td></tr>'; }
-async function muatRiwayat() { const { data } = await sb.from('presensi').select('*').eq('id_petugas', currentUser.id).order('tanggal', { ascending: false }).limit(30); el('tbRiwayat').innerHTML = (data||[]).map(p=>`<tr><td>${p.tanggal}</td><td>${p.jam_masuk?String(p.jam_masuk).slice(11,16):'-'}</td><td>${p.jam_pulang?String(p.jam_pulang).slice(11,16):'-'}</td><td>${p.status}</td><td>${p.status_pulang}</td><td>${p.foto_masuk?`<a href="${p.foto_masuk}" target="_blank">Foto</a>`:'-'}</td></tr>`).join('') || '<tr><td colspan="6">Kosong.</td></tr>'; }
+async function muatJadwal() { const bln = el('filterBulanJadwal').value || getCurrentMonthStr(), last = getLastDayOfMonth(bln); const { data } = await sb.from('jadwal').select('*').eq('id_petugas', currentUser.id).gte('tanggal', `${bln}-01`).lte('tanggal', `${bln}-${String(last).padStart(2,'0')}`).order('tanggal'); el('tbJadwal').innerHTML = (data||[]).map(r=>`<tr><td>${r.tanggal}</td><td>${r.shift}</td><td>${r.jam_mulai}-${r.jam_selesai}</td><td>${r.lintas_hari?'Ya':'Tidak'}</td><td>${r.status}</td></tr>`).join('') || '<tr><td colspan="5">Kosong.</td></tr>'; }
+async function muatRiwayat() { const { data } = await sb.from('presensi').select('*').eq('id_petugas', currentUser.id).order('tanggal', { ascending: false }).limit(30); el('tbRiwayat').innerHTML = (data||[]).map(p=>`<tr><td>${p.tanggal}</td><td>${formatJamWib(p.jam_masuk)}</td><td>${formatJamWib(p.jam_pulang)}</td><td><span class="pill ${String(p.status).includes('TERLAMBAT')?'bad':'ok'}">${p.status}</span></td><td>${p.status_pulang}</td><td>${p.foto_masuk?`<a href="${p.foto_masuk}" target="_blank">Foto</a>`:'-'}</td></tr>`).join('') || '<tr><td colspan="6">Kosong.</td></tr>'; }
 function updateFormPengajuan() { el('pgBukti').required = ['IZIN SAKIT','DINAS LUAR'].includes(el('pgJenis').value); }
 el('formPengajuan').addEventListener('submit', async e => {
   e.preventDefault();
@@ -1769,8 +1898,16 @@ el('formPengajuan').addEventListener('submit', async e => {
       if (jenis === 'CUTI' && mulai <= getTodayStr()) throw new Error('Cuti maksimal H-1.');
       if (jenis === 'CUTI') { const durasi = hitungHariCuti(mulai, selesai), sisa = Number(currentUser.jatah_cuti ?? 0); if (durasi > sisa) throw new Error(`Durasi cuti (${durasi} hari) melebihi sisa kuota cuti Anda (${sisa} hari).`); }
       const reqId = makeClientRequestId('PGJ');
-      let url = ''; if (file) { const p = `pengajuan/${currentUser.id}_${Date.now()}_${file.name}`; await sb.storage.from('psc119-media').upload(p, file); url = sb.storage.from('psc119-media').getPublicUrl(p).data.publicUrl; }
-      const { error } = await sb.from('pengajuan').insert({ id_petugas: currentUser.id, nama_petugas: currentUser.nama, jenis_pengajuan: jenis, tanggal_mulai: mulai, tanggal_selesai: selesai, alasan: el('pgAlasan').value, url_bukti: url, client_request_id: reqId, status: 'PENDING' });
+      let url = '';
+      if (file) {
+        const p = `pengajuan/${currentUser.id}_${Date.now()}_${file.name}`;
+        const { error: upErr } = await sb.storage.from('psc119-media').upload(p, file);
+        if (upErr) throw upErr;
+        url = sb.storage.from('psc119-media').getPublicUrl(p).data.publicUrl;
+      }
+      const payload = { id_petugas: currentUser.id, nama_petugas: currentUser.nama, jenis_pengajuan: jenis, tanggal_mulai: mulai, tanggal_selesai: selesai, alasan: el('pgAlasan').value, url_bukti: url, client_request_id: reqId, status: 'PENDING' };
+      if (!navigator.onLine && !file) { enqueueOfflineItem('pengajuan', payload); showMsg('pengajuanMsg', 'Offline: pengajuan masuk antrean kirim.', true); e.target.reset(); return; }
+      const { error } = await sb.from('pengajuan').insert(payload);
       if (error && !String(error.message).includes('duplicate key')) throw error;
       showMsg('pengajuanMsg', 'Pengajuan terkirim.', true); e.target.reset(); muatPengajuanSaya();
     } catch (err) { showMsg('pengajuanMsg', err.message, false); }
@@ -1785,12 +1922,33 @@ async function simpanFotoProfil() {
     if (upErr) return showMsg('profilMsg', upErr.message, false);
     const url = sb.storage.from('psc119-media').getPublicUrl(p).data.publicUrl, desc = await extractFaceDescriptorFromFile(file), upd = { foto_profil: url };
     if (desc) upd.face_descriptor = JSON.stringify(desc);
-    await sb.from('petugas').update(upd).eq('id', currentUser.id);
+    const { error } = await sb.from('petugas').update(upd).eq('id', currentUser.id);
+    if (error) return showMsg('profilMsg', error.message, false);
     currentUser = { ...currentUser, ...upd }; localStorage.setItem('cekas_user', JSON.stringify(currentUser)); el('heroAvatar').src = url; el('inputFotoProfil').value = '';
     showMsg('profilMsg', 'Foto profil & acuan wajah berhasil tersimpan.', true);
   });
 }
-async function simpanMediaInstansi() { const logo = el('inputLogoInstansi').files[0], foto = el('inputFotoInstansi').files[0], upd = []; if (logo) { const p = `instansi/logo_${Date.now()}_${logo.name}`; await sb.storage.from('psc119-media').upload(p, logo); upd.push({ key:'logo_url', value:sb.storage.from('psc119-media').getPublicUrl(p).data.publicUrl }); } if (foto) { const p = `instansi/gedung_${Date.now()}_${foto.name}`; await sb.storage.from('psc119-media').upload(p, foto); upd.push({ key:'foto_instansi_url', value:sb.storage.from('psc119-media').getPublicUrl(p).data.publicUrl }); } if (upd.length) { await sb.from('app_settings').upsert(upd, { onConflict:'key' }); await muatAppSettings(); showMsg('instansiMsg', 'Tersimpan.', true); } }
+async function simpanMediaInstansi() {
+  try {
+    const logo = el('inputLogoInstansi').files[0], foto = el('inputFotoInstansi').files[0], upd = [];
+    if (logo) {
+      const p = `instansi/logo_${Date.now()}_${logo.name}`;
+      const { error: uErr } = await sb.storage.from('psc119-media').upload(p, logo); if (uErr) throw uErr;
+      upd.push({ key:'logo_url', value:sb.storage.from('psc119-media').getPublicUrl(p).data.publicUrl });
+    }
+    if (foto) {
+      const p = `instansi/gedung_${Date.now()}_${foto.name}`;
+      const { error: uErr } = await sb.storage.from('psc119-media').upload(p, foto); if (uErr) throw uErr;
+      upd.push({ key:'foto_instansi_url', value:sb.storage.from('psc119-media').getPublicUrl(p).data.publicUrl });
+    }
+    if (upd.length) {
+      const { error } = await sb.from('app_settings').upsert(upd, { onConflict:'key' });
+      if (error) throw error;
+      await muatAppSettings();
+      showMsg('instansiMsg', 'Media instansi tersimpan.', true);
+    }
+  } catch (err) { showMsg('instansiMsg', `Gagal menyimpan media: ${err.message}`, false); }
+}
 async function muatRingkasanBerkasProfil() { const { data } = await sb.from('dokumen_petugas').select('jenis_dokumen, nomor_dokumen, file_url').eq('id_petugas', currentUser.id).eq('status_verifikasi', 'VALID'); el('profilBerkasTervalidasi').innerHTML = (data||[]).map(d=>`<div class="fleet-box"><strong>${d.jenis_dokumen}</strong>${d.nomor_dokumen||'Tervalidasi'}${d.file_url?`<br><a class="doc-link" href="${d.file_url}" target="_blank">Lihat File</a>`:''}</div>`).join('') || '<div class="fleet-box">Belum ada berkas tervalidasi.</div>'; }
 async function loadProvinsi() { if (el('ptProv').options.length > 1) return; try { const list = await (await fetch('https://www.emsifa.com/api-wilayah-indonesia/api/provinces.json')).json(); el('ptProv').innerHTML = '<option value="">Pilih...</option>' + list.map(p=>`<option value="${p.id}">${p.name}</option>`).join(''); } catch (_) {} }
 async function onProvChange() { const id = el('ptProv').value; if (!id) return; try { const list = await (await fetch(`https://www.emsifa.com/api-wilayah-indonesia/api/regencies/${id}.json`)).json(); el('ptKab').innerHTML = '<option value="">Pilih...</option>' + list.map(k=>`<option value="${k.id}">${k.name}</option>`).join(''); } catch (_) {} }
@@ -1808,7 +1966,7 @@ async function muatAdminRekap() {
   el('tbAdminPengajuan').innerHTML = daftarPengajuanAdmin.map(r=>`<tr><td>${r.nama_petugas}</td><td>${r.jenis_pengajuan}</td><td>${r.tanggal_mulai} s/d ${r.tanggal_selesai}</td><td>${r.alasan}</td><td>${r.url_bukti?`<a href="${r.url_bukti}" target="_blank">Bukti</a>`:'-'}</td><td><span class="pill">${r.status}</span></td><td><button class="btn btn-green btn-sm" onclick="ubahStatusPengajuan('${r.id}','DISETUJUI')">Setuju</button> <button class="btn btn-sm" onclick="ubahStatusPengajuan('${r.id}','DITOLAK')">Tolak</button></td></tr>`).join('') || '<tr><td colspan="7">Kosong.</td></tr>';
   el('tbAdminTukarShift').innerHTML = daftarTukarShiftAdmin.map(r=>`<tr><td>${r.tanggal}</td><td><span class="pill ${r.jenis_perubahan==='BACKUP'?'warn':''}">${r.jenis_perubahan||'TUKAR'}</span></td><td>${r.pemohon_nama} → ${r.rekan_nama}</td><td>${r.shift_target||'-'}</td><td>${r.alasan}</td><td><span class="pill">${r.status}</span></td><td><button class="btn btn-green btn-sm" onclick="ubahStatusTukarShift('${r.id}','DISETUJUI')">Setuju</button> <button class="btn btn-sm" onclick="ubahStatusTukarShift('${r.id}','DITOLAK')">Tolak</button></td></tr>`).join('') || '<tr><td colspan="7">Kosong.</td></tr>';
   el('tbLogCutiAdmin').innerHTML = (logs||[]).map(r=>`<tr><td>${formatWib(r.created_at)}</td><td>${r.aktor}</td><td><span class="pill">${r.aksi}</span></td><td>${r.detail||'-'}</td></tr>`).join('') || '<tr><td colspan="4">Kosong.</td></tr>';
-  el('tbAdminPresensi').innerHTML = (prs||[]).map(r=>`<tr><td>${r.tanggal}</td><td>${r.petugas?.nama||r.id_petugas}</td><td>${r.jam_masuk?String(r.jam_masuk).slice(11,16):'-'}</td><td>${r.jam_pulang?String(r.jam_pulang).slice(11,16):'-'}</td><td>${r.status}</td></tr>`).join('') || '<tr><td colspan="5">Kosong.</td></tr>';
+  el('tbAdminPresensi').innerHTML = (prs||[]).map(r=>`<tr><td>${r.tanggal}</td><td>${r.petugas?.nama||r.id_petugas}</td><td>${formatJamWib(r.jam_masuk)}</td><td>${formatJamWib(r.jam_pulang)}</td><td><span class="pill ${String(r.status).includes('TERLAMBAT')?'bad':'ok'}">${r.status}</span></td></tr>`).join('') || '<tr><td colspan="5">Kosong.</td></tr>';
 }
 async function ubahStatusPengajuan(id, statusBaru) {
   const item = daftarPengajuanAdmin.find(x => String(x.id) === String(id)); if (!item) return;
@@ -1843,16 +2001,22 @@ function downloadCSV(filename, rows) {
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
 }
-async function exportRekapJadwalCSV() { const bln = el('bulanRekapExport').value || getCurrentMonthStr(), [y,m] = bln.split('-').map(Number), last = new Date(y,m,0).getDate(); const { data } = await sb.from('jadwal').select('*').gte('tanggal', `${bln}-01`).lte('tanggal', `${bln}-${String(last).padStart(2,'0')}`).order('tanggal'); downloadCSV(`rekap_jadwal_${bln}.csv`, [['Tanggal','Nama','Shift','Mulai','Selesai','Status'], ...(data||[]).map(j=>[j.tanggal,j.nama_petugas,j.shift,j.jam_mulai,j.jam_selesai,j.status])]); }
-async function exportRekapOperanCSV() { const bln = el('bulanRekapExport').value || getCurrentMonthStr(); const { data } = await sb.from('operan_shift').select('*').gte('waktu_laporan', `${bln}-01T00:00:00Z`).lte('waktu_laporan', `${bln}-31T23:59:59Z`).order('waktu_laporan', { ascending: false }); downloadCSV(`rekap_operan_${bln}.csv`, [['Waktu WIB','Shift','Dari','Ke','Unit','Panggilan','Kasus','Rujukan','Carryover','Status'], ...(data||[]).map(o=>[formatWib(o.waktu_laporan),o.shift,o.petugas_menyerahkan,o.petugas_menerima,o.unit_ambulans,o.jumlah_panggilan||0,o.jumlah_kasus||0,o.jumlah_rujukan||0,o.catatan_belum_tuntas||'',o.status_konfirmasi])]); }
+async function exportRekapJadwalCSV() { const bln = el('bulanRekapExport').value || getCurrentMonthStr(), last = getLastDayOfMonth(bln); const { data } = await sb.from('jadwal').select('*').gte('tanggal', `${bln}-01`).lte('tanggal', `${bln}-${String(last).padStart(2,'0')}`).order('tanggal'); downloadCSV(`rekap_jadwal_${bln}.csv`, [['Tanggal','Nama','Shift','Mulai','Selesai','Status'], ...(data||[]).map(j=>[j.tanggal,j.nama_petugas,j.shift,j.jam_mulai,j.jam_selesai,j.status])]); }
+async function exportRekapOperanCSV() { const bln = el('bulanRekapExport').value || getCurrentMonthStr(), last = String(getLastDayOfMonth(bln)).padStart(2, '0'); const { data } = await sb.from('operan_shift').select('*').gte('waktu_laporan', `${bln}-01T00:00:00Z`).lte('waktu_laporan', `${bln}-${last}T23:59:59Z`).order('waktu_laporan', { ascending: false }); downloadCSV(`rekap_operan_${bln}.csv`, [['Waktu WIB','Shift','Dari','Ke','Unit','Panggilan','Kasus','Rujukan','Carryover','Status'], ...(data||[]).map(o=>[formatWib(o.waktu_laporan),o.shift,o.petugas_menyerahkan,o.petugas_menerima,o.unit_ambulans,o.jumlah_panggilan||0,o.jumlah_kasus||0,o.jumlah_rujukan||0,o.catatan_belum_tuntas||'',o.status_konfirmasi])]); }
 
-async function muatAdminPengaturan() { el('cfgToleransi').value = GPS_CONFIG.TOLERANSI_MENIT; el('cfgRadius').value = GPS_CONFIG.RADIUS_METER; if (el('cfgModePulang')) el('cfgModePulang').value = GPS_CONFIG.MODE_PULANG; await muatAmbulans(); el('tbAmbulans').innerHTML = daftarAmbulans.map(u=>`<tr><td>${u.id.slice(0,8)}</td><td><b>${u.nama_unit}</b></td><td>${u.tipe_ambulans}</td><td>${u.deskripsi||'-'}</td><td><span class="pill ${u.tersedia?'ok':'bad'}">${u.tersedia?'TERSEDIA':'TIDAK'}</span></td><td><button class="btn btn-blue btn-sm" onclick="mulaiEditAmbulans('${u.id}')">Edit</button> <button class="btn btn-secondary btn-sm" onclick="toggleAmbulans('${u.id}',${u.tersedia})">Toggle</button> <button class="btn btn-sm" onclick="hapusAmbulans('${u.id}')">Hapus</button></td></tr>`).join(''); }
-el('formAturanPresensi').addEventListener('submit', async e => { e.preventDefault(); const tol = Number(el('cfgToleransi').value||10), rad = Math.min(100, Number(el('cfgRadius').value||100)), modePulang = el('cfgModePulang')?.value || 'FLEKSIBEL'; await sb.from('app_settings').upsert([{ key:'toleransi_menit_terlambat', value:String(tol) }, { key:'gps_radius_meter', value:String(rad) }, { key:'mode_absen_pulang', value:modePulang }], { onConflict:'key' }); GPS_CONFIG.TOLERANSI_MENIT = tol; GPS_CONFIG.RADIUS_METER = rad; GPS_CONFIG.MODE_PULANG = modePulang; showMsg('aturanMsg', 'Aturan disimpan.', true); });
+async function muatAdminPengaturan() {
+  el('cfgToleransi').value = GPS_CONFIG.TOLERANSI_MENIT;
+  el('cfgRadius').value = GPS_CONFIG.RADIUS_METER;
+  if (el('cfgModePulang')) el('cfgModePulang').value = GPS_CONFIG.MODE_PULANG;
+  if (!daftarAmbulans.length) await muatAmbulans();
+  el('tbAmbulans').innerHTML = daftarAmbulans.map(u=>`<tr><td>${u.id.slice(0,8)}</td><td><b>${u.nama_unit}</b></td><td>${u.tipe_ambulans}</td><td>${u.deskripsi||'-'}</td><td><span class="pill ${u.tersedia?'ok':'bad'}">${u.tersedia?'TERSEDIA':'TIDAK'}</span></td><td><button class="btn btn-blue btn-sm" onclick="mulaiEditAmbulans('${u.id}')">Edit</button> <button class="btn btn-secondary btn-sm" onclick="toggleAmbulans('${u.id}',${u.tersedia})">Toggle</button> <button class="btn btn-sm" onclick="hapusAmbulans('${u.id}')">Hapus</button></td></tr>`).join('');
+}
+el('formAturanPresensi').addEventListener('submit', async e => { e.preventDefault(); const tol = Number(el('cfgToleransi').value||10), rad = Math.min(100, Number(el('cfgRadius').value||100)), modePulang = el('cfgModePulang')?.value || 'FLEKSIBEL'; const { error } = await sb.from('app_settings').upsert([{ key:'toleransi_menit_terlambat', value:String(tol) }, { key:'gps_radius_meter', value:String(rad) }, { key:'mode_absen_pulang', value:modePulang }], { onConflict:'key' }); if (error) return showMsg('aturanMsg', error.message, false); GPS_CONFIG.TOLERANSI_MENIT = tol; GPS_CONFIG.RADIUS_METER = rad; GPS_CONFIG.MODE_PULANG = modePulang; showMsg('aturanMsg', 'Aturan disimpan.', true); });
 function mulaiEditAmbulans(id) { const u = daftarAmbulans.find(x=>String(x.id)===String(id)); if (!u) return; el('ambEditId').value = u.id; el('ambNama').value = u.nama_unit||''; el('ambTipe').value = u.tipe_ambulans||'Advance'; el('ambDesc').value = u.deskripsi||''; el('editAmbulansBanner').classList.remove('hidden'); }
 function batalEditAmbulans() { el('ambEditId').value = ''; el('editAmbulansBanner').classList.add('hidden'); el('formTambahAmbulans').reset(); }
-el('formTambahAmbulans').addEventListener('submit', async e => { e.preventDefault(); const editId = el('ambEditId').value.trim(), payload = { nama_unit: el('ambNama').value.trim(), tipe_ambulans: el('ambTipe').value, deskripsi: el('ambDesc').value.trim() }; if (editId) { await sb.from('ambulans').update(payload).eq('id', editId); batalEditAmbulans(); } else await sb.from('ambulans').insert({ ...payload, tersedia: true, status: 'TERSEDIA' }); muatAdminPengaturan(); });
-async function toggleAmbulans(id, cur) { await sb.from('ambulans').update({ tersedia: !cur, status: !cur?'TERSEDIA':'TIDAK TERSEDIA' }).eq('id', id); muatAdminPengaturan(); }
-async function hapusAmbulans(id) { await sb.from('ambulans').delete().eq('id', id); muatAdminPengaturan(); }
+el('formTambahAmbulans').addEventListener('submit', async e => { e.preventDefault(); const editId = el('ambEditId').value.trim(), payload = { nama_unit: el('ambNama').value.trim(), tipe_ambulans: el('ambTipe').value, deskripsi: el('ambDesc').value.trim() }; if (editId) { const { error } = await sb.from('ambulans').update(payload).eq('id', editId); if (error) return showMsg('ambulansMsg', error.message, false); batalEditAmbulans(); } else { const { error } = await sb.from('ambulans').insert({ ...payload, tersedia: true, status: 'TERSEDIA' }); if (error) return showMsg('ambulansMsg', error.message, false); } await muatAmbulans(); muatAdminPengaturan(); });
+async function toggleAmbulans(id, cur) { const { error } = await sb.from('ambulans').update({ tersedia: !cur, status: !cur?'TERSEDIA':'TIDAK TERSEDIA' }).eq('id', id); if (error) return showMsg('ambulansMsg', error.message, false); await muatAmbulans(); muatAdminPengaturan(); }
+async function hapusAmbulans(id) { const { error } = await sb.from('ambulans').delete().eq('id', id); if (error) return showMsg('ambulansMsg', error.message, false); await muatAmbulans(); muatAdminPengaturan(); }
 async function muatAuditLog() { const { data } = await sb.from('audit_log').select('*').order('created_at', { ascending: false }).limit(60); el('tbAuditLog').innerHTML = (data||[]).map(r=>`<tr><td>${formatWib(r.created_at)}</td><td>${r.aktor}</td><td><span class="pill">${r.aksi}</span></td><td>${r.detail||'-'}</td></tr>`).join('') || '<tr><td colspan="4">Kosong.</td></tr>'; }
 
 const saved = localStorage.getItem('cekas_user');
