@@ -473,7 +473,7 @@
         <div id="presensiMsg"></div>
         <div class="quick-grid">
           <div class="quick-card" onclick="gantiTab('surat-tugas')"><span class="quick-icon">📩</span><div class="quick-title">Surat Tugas Masuk</div><div class="quick-sub">Notifikasi &amp; Konfirmasi Terima</div></div>
-          <div class="quick-card" onclick="gantiTab('berkas')"><span class="quick-icon">🪪</span><div class="quick-title">Berkas &amp; Pelatihan</div><div class="quick-sub">KTP, SIM, NPWP &amp; Masa Berlaku</div></div>
+          <div class="quick-card" onclick="gantiTab('berkas')"><span class="quick-icon">🪪</span><div class="quick-title">Berkas &amp; Pelatihan</div><div class="quick-sub">9 Dokumen Wajib &amp; Masa Berlaku</div></div>
           <div class="quick-card" onclick="gantiTab('jadwal')"><span class="quick-icon">🕒</span><div class="quick-title">Jadwal Shift</div><div class="quick-sub">Jadwal 1 Bulan Penuh</div></div>
           <div class="quick-card" onclick="gantiTab('pengajuan')"><span class="quick-icon">📄</span><div class="quick-title">Pengajuan Cuti / Izin</div><div class="quick-sub">Cuti H-1, Sakit &amp; Dinas Luar</div></div>
         </div>
@@ -744,9 +744,23 @@
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>Pegawai</th><th>Wajib</th><th>KTP</th><th>SIM</th><th>NPWP</th><th>Sertifikat</th><th>STR/SIP/SK</th><th>BPJS &amp; Bank</th><th>Alert</th></tr>
-              </thead>
-              <tbody id="tbRekapBerkasPegawai"><tr><td colspan="9">Memuat...</td></tr></tbody>
+  <tr>
+    <th>Pegawai</th>
+    <th>KTP</th>
+    <th>SIM</th>
+    <th>NPWP</th>
+    <th>Sertifikat</th>
+    <th>STR</th>
+    <th>SIP</th>
+    <th>SK</th>
+    <th>BPJS / Penjamin</th>
+    <th>Rekening Bank</th>
+    <th>Wajib</th>
+    <th>Status</th>
+    <th>Aksi</th>
+  </tr>
+</thead>
+              <tbody id="tbRekapBerkasPegawai"><tr><td colspan="13">Memuat...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -1452,19 +1466,26 @@ async function salinPengingatSuratWA() {
   showMsg('adminWaReminderMsg', 'Teks pengingat surat disalin.', true);
 }
 
-// Rekap Berkas per Pegawai + Link File Langsung
-function buildRekapBerkasCache(pts, docs) {
-  const wajib = [
+// Rekap Berkas per Pegawai + Link File Langsung (9 Kolom Terpisah)
+const JENIS_BERKAS_WAJIB = [
   'KTP', 'SIM', 'NPWP', 'SERTIFIKAT_PELATIHAN',
   'STR', 'SIP', 'SK', 'PENJAMIN_KESEHATAN', 'REKENING_BANK'
 ];
+
+function buildRekapBerkasCache(pts, docs) {
   const byUser = {};
-  (docs || []).forEach(d => { const k = String(d.id_petugas); (byUser[k] = byUser[k] || []).push(d); });
-  const pickSlot = (list, types) => {
+  (docs || []).forEach(d => {
+    const k = String(d.id_petugas);
+    (byUser[k] = byUser[k] || []).push(d);
+  });
+
+  const pickSingleDocSlot = (list, jenis) => {
     const matches = list
-      .filter(d => types.includes(d.jenis_dokumen))
+      .filter(d => d.jenis_dokumen === jenis)
       .sort((a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0));
-    if (!matches.length) return { label: 'KOSONG', cls: 'bad', url: '', urgent: false, rejected: false, pending: false };
+    if (!matches.length) {
+      return { label: 'KOSONG', cls: 'bad', url: '', urgent: false, rejected: false, pending: false };
+    }
     const top = matches[0];
     const exp = cekStatusKadaluarsa(top.tanggal_kadaluarsa, top.seumur_hidup);
     const rejected = top.status_verifikasi === 'DITOLAK';
@@ -1473,20 +1494,41 @@ function buildRekapBerkasCache(pts, docs) {
     const label = rejected ? 'DITOLAK' : (exp.urgent ? 'EXP/H-30' : top.status_verifikasi);
     return { label, cls, url: top.file_url || '', urgent: !!exp.urgent, rejected, pending };
   };
+
   rekapBerkasRowsCache = (pts || []).map(p => {
     const list = byUser[String(p.id)] || [];
-    const ktp = pickSlot(list, ['KTP']), sim = pickSlot(list, ['SIM']), npwp = pickSlot(list, ['NPWP']);
-    const sert = pickSlot(list, ['SERTIFIKAT_PELATIHAN']), prof = pickSlot(list, ['STR', 'SIP', 'SK']), bpjs = pickSlot(list, ['PENJAMIN_KESEHATAN', 'REKENING_BANK']);
-    const wajibValid = wajib.filter(t =>
-  list.some(d => d.jenis_dokumen === t && d.status_verifikasi === 'VALID')
-).length;
-    const all = [ktp, sim, npwp, sert, prof, bpjs];
-    return { nama: p.nama, jabatan: p.jabatan || '-', nik: p.nik || '-', wajibValid, wajibTotal: wajib.length, ktp, sim, npwp, sert, prof, bpjs, hasUrgent: all.some(x=>x.urgent), hasRejected: all.some(x=>x.rejected), hasPending: all.some(x=>x.pending), belumLengkap: wajibValid < wajib.length };
+    const slots = {};
+    JENIS_BERKAS_WAJIB.forEach(j => {
+      slots[j] = pickSingleDocSlot(list, j);
+    });
+
+    const wajibValid = JENIS_BERKAS_WAJIB.filter(j => slots[j].label === 'VALID').length;
+    const allSlots = Object.values(slots);
+    const hasUrgent = allSlots.some(x => x.urgent);
+    const hasRejected = allSlots.some(x => x.rejected);
+    const hasPending = allSlots.some(x => x.pending);
+    const belumLengkap = wajibValid < JENIS_BERKAS_WAJIB.length;
+
+    return {
+      nama: p.nama,
+      jabatan: p.jabatan || '-',
+      nik: p.nik || '-',
+      slots,
+      wajibValid,
+      wajibTotal: JENIS_BERKAS_WAJIB.length,
+      hasUrgent,
+      hasRejected,
+      hasPending,
+      belumLengkap
+    };
   });
 }
+
 function renderRekapBerkasPegawai() {
-  const tb = el('tbRekapBerkasPegawai'); if (!tb) return;
-  const q = (el('cariRekapBerkas')?.value || '').trim().toLowerCase(), f = el('filterRekapBerkas')?.value || 'ALL';
+  const tb = el('tbRekapBerkasPegawai');
+  if (!tb) return;
+  const q = (el('cariRekapBerkas')?.value || '').trim().toLowerCase();
+  const f = el('filterRekapBerkas')?.value || 'ALL';
   const rows = rekapBerkasRowsCache.filter(r => {
     if (q && !`${r.nama} ${r.jabatan} ${r.nik}`.toLowerCase().includes(q)) return false;
     if (f === 'BELUM_LENGKAP') return r.belumLengkap;
@@ -1495,25 +1537,55 @@ function renderRekapBerkasPegawai() {
     if (f === 'MENUNGGU') return r.hasPending;
     return true;
   });
+
   const cell = s => `<span class="pill ${s.cls}">${s.label}</span>` + (s.url ? `<br><a class="doc-link" href="${s.url}" target="_blank" rel="noopener">Lihat</a>` : '');
   tb.innerHTML = rows.map(r => {
     const alerts = [r.belumLengkap ? 'Kurang Wajib' : '', r.hasUrgent ? 'H-30/Exp' : '', r.hasRejected ? 'Ditolak' : ''].filter(Boolean).join(', ') || 'Lengkap';
     const aCls = (r.belumLengkap || r.hasRejected) ? 'bad' : (r.hasUrgent ? 'warn' : 'ok');
-    return `<tr><td><b>${r.nama}</b><br><span style="color:var(--text-muted)">${r.jabatan}</span></td><td><b>${r.wajibValid}/${r.wajibTotal}</b></td><td>${cell(r.ktp)}</td><td>${cell(r.sim)}</td><td>${cell(r.npwp)}</td><td>${cell(r.sert)}</td><td>${cell(r.prof)}</td><td>${cell(r.bpjs)}</td><td><span class="pill ${aCls}">${alerts}</span></td></tr>`;
-  }).join('') || '<tr><td colspan="9">Tidak ada data rekap.</td></tr>';
+    const slotCells = JENIS_BERKAS_WAJIB.map(j => `<td>${cell(r.slots[j])}</td>`).join('');
+    return `<tr>
+      <td><b>${r.nama}</b><br><span style="color:var(--text-muted)">${r.jabatan}</span></td>
+      ${slotCells}
+      <td><b>${r.wajibValid}/${r.wajibTotal}</b></td>
+      <td><span class="pill ${aCls}">${alerts}</span></td>
+      <td>-</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="13">Tidak ada data rekap.</td></tr>';
 }
+
 function exportRekapBerkasCSV() {
-  downloadCSV(`rekap_berkas_pegawai_${getTodayStr()}.csv`, [
-    ['Nama','Jabatan','Wajib Valid','KTP','Link KTP','SIM','Link SIM','NPWP','Link NPWP','Sertifikat','Link Sertifikat','STR/SIP/SK','Link STR/SIP/SK','BPJS/Bank','Link BPJS/Bank','Status'],
-    ...rekapBerkasRowsCache.map(r => [r.nama, r.jabatan, `${r.wajibValid}/${r.wajibTotal}`, r.ktp.label, r.ktp.url, r.sim.label, r.sim.url, r.npwp.label, r.npwp.url, r.sert.label, r.sert.url, r.prof.label, r.prof.url, r.bpjs.label, r.bpjs.url, r.belumLengkap ? 'BELUM LENGKAP' : 'LENGKAP'])
-  ]);
+  const headers = ['Nama', 'Jabatan', 'NIK'];
+  JENIS_BERKAS_WAJIB.forEach(j => { headers.push(j, `Link ${j}`); });
+  headers.push('Wajib Valid', 'Status');
+
+  const body = rekapBerkasRowsCache.map(r => {
+    const row = [r.nama, r.jabatan, r.nik];
+    JENIS_BERKAS_WAJIB.forEach(j => {
+      const s = r.slots[j] || { label: 'KOSONG', url: '' };
+      row.push(s.label, s.url);
+    });
+    row.push(`${r.wajibValid}/${r.wajibTotal}`, r.belumLengkap ? 'BELUM LENGKAP' : 'LENGKAP');
+    return row;
+  });
+
+  downloadCSV(`rekap_berkas_pegawai_${getTodayStr()}.csv`, [headers, ...body]);
 }
+
 function cetakLaporanRekapBerkas() {
   const area = el('reportPrintArea');
   if (!area) return;
-  area.innerHTML = `<div class="report-sheet"><div class="report-kop"><div><h4>Rekap Kelengkapan Berkas Pegawai</h4><p>PSC 119 Dinkes Kab. Garut • Tanggal: ${getTodayStr()}</p></div></div><table class="report-table"><thead><tr><th>Pegawai</th><th>Wajib</th><th>KTP</th><th>SIM</th><th>NPWP</th><th>Sertifikat</th><th>STR/SIP/SK</th><th>BPJS/Bank</th></tr></thead><tbody>${rekapBerkasRowsCache.map(r => `<tr><td><b>${r.nama}</b></td><td>${r.wajibValid}/${r.wajibTotal}</td><td>${r.ktp.label}${r.ktp.url?` (${r.ktp.url})`:''}</td><td>${r.sim.label}${r.sim.url?` (${r.sim.url})`:''}</td><td>${r.npwp.label}${r.npwp.url?` (${r.npwp.url})`:''}</td><td>${r.sert.label}${r.sert.url?` (${r.sert.url})`:''}</td><td>${r.prof.label}${r.prof.url?` (${r.prof.url})`:''}</td><td>${r.bpjs.label}${r.bpjs.url?` (${r.bpjs.url})`:''}</td></tr>`).join('')}</tbody></table></div>`;
+  const ths = JENIS_BERKAS_WAJIB.map(j => `<th>${j.replace('_', ' ')}</th>`).join('');
+  const trs = rekapBerkasRowsCache.map(r => {
+    const tds = JENIS_BERKAS_WAJIB.map(j => {
+      const s = r.slots[j] || { label: 'KOSONG', url: '' };
+      return `<td>${s.label}${s.url ? ` (${s.url})` : ''}</td>`;
+    }).join('');
+    return `<tr><td><b>${r.nama}</b></td>${tds}<td>${r.wajibValid}/${r.wajibTotal}</td></tr>`;
+  }).join('');
+
+  area.innerHTML = `<div class="report-sheet"><div class="report-kop"><div><h4>Rekap Kelengkapan Berkas Pegawai (Wajib Semua)</h4><p>PSC 119 Dinkes Kab. Garut • Tanggal: ${getTodayStr()}</p></div></div><table class="report-table"><thead><tr><th>Pegawai</th>${ths}<th>Wajib</th></tr></thead><tbody>${trs}</tbody></table></div>`;
   gantiTab('admin-rekap');
-  cetakAreaLaporan('portrait');
+  cetakAreaLaporan('landscape');
 }
 
 // Laporan Resmi Lengkap + Grafik Canvas + Ketepatan & Keterlambatan
