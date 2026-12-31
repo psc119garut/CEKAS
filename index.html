@@ -408,7 +408,7 @@
         </div>
       </div>
 
-      <!-- TAB LAINNYA (IDENTIK DENGAN STRUKTUR ASLI) -->
+      <!-- TAB LAINNYA -->
       <div id="tab-surat-tugas" class="page-tab hidden">
         <div class="panel">
           <h2>📩 Kotak Masuk Surat Tugas &amp; Notifikasi</h2>
@@ -848,7 +848,6 @@ function hitungHariCuti(a, b) { if (!a || !b) return 1; return Math.max(1, Math.
 function formatWib(iso) { if (!iso) return '-'; const d = new Date(iso); return Number.isNaN(d.getTime()) ? String(iso).slice(0, 16).replace('T', ' ') : d.toLocaleString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WIB'; }
 function formatJamWib(iso) { if (!iso) return '-'; const d = new Date(iso); return Number.isNaN(d.getTime()) ? String(iso).slice(11, 16) || '-' : d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }); }
 
-// --- FITUR NOTIFIKASI ULANG TAHUN ---
 function getMonthDay(tglStr) {
   if (!tglStr) return '';
   const m = String(tglStr).match(/\d{4}-(\d{2})-(\d{2})/);
@@ -877,7 +876,7 @@ function bukaModalUltahManual() {
   const mine = ultahHariIniList.find(p => String(p.id) === String(currentUser?.id));
   if (mine) {
     const usia = hitungUsia(mine.tanggal_lahir);
-    bukaModalUltah(`Selamat Ulang Tahun, ${mine.nama}!`, `Semoga sehat selalu, dilancarkan rezeki, dan penuh keberkahan dalam pengabdian di PSC 119 Kabupaten Garut${usia ? ` (usia ke-${usia})` : ''}.`);
+    bukaModalUltah(`Selamat Ulang Tahun, ${mine.nama}!`, `Barakallah fii umrik. Semoga sehat selalu, dilancarkan rezeki, dan penuh keberkahan dalam pengabdian di PSC 119 Kabupaten Garut${usia ? ` (usia ke-${usia})` : ''}.`);
   } else {
     const names = ultahHariIniList.map(p => p.nama).join(', ');
     bukaModalUltah('Ulang Tahun Rekan PSC 119', `Hari ini berulang tahun: ${names}. Yuk kirimkan doa & ucapan terbaik!`);
@@ -929,7 +928,6 @@ async function cekNotifikasiUltah() {
   }
 }
 
-// --- AUTH & ROLE ---
 function pilihRoleLogin(role) {
   const r = String(role || 'PETUGAS').toUpperCase();
   el('loginRole').value = r;
@@ -974,7 +972,6 @@ function terapkanVisibilitasRole() {
   document.querySelectorAll('[data-petugas-only="true"]').forEach(btn => btn.classList.toggle('hidden', admin));
 }
 
-// --- UTILITAS & SETTINGS ---
 function toggleMasaBerlakuBerkas(prefix) {
   const tipeEl = el(prefix + 'MasaTipe'), tglEl = el(prefix + 'Kadaluarsa');
   if (!tipeEl || !tglEl) return;
@@ -1123,7 +1120,6 @@ async function extractFaceDescriptorFromFile(file) {
 }
 function euclideanDistance(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += (a[i] - b[i]) ** 2; return Math.sqrt(s); }
 function parseJamMenit(val) { const m = String(val || '').match(/(\d{2}):(\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
-function fmtMenitKeJam(mins) { if (mins == null || Number.isNaN(mins)) return '-'; const h = Math.floor(mins / 60), mm = Math.round(mins % 60); return `${String(h).padStart(2,'0')}:${String(mm).padStart(2,'0')}`; }
 function sudahLewatJamSelesai(jadwal) {
   if (!jadwal?.jam_selesai) return true;
   const endMin = parseJamMenit(jadwal.jam_selesai); if (endMin == null) return true;
@@ -1191,7 +1187,6 @@ el('kameraPresensi').addEventListener('change', async e => {
   e.target.value = '';
 });
 
-// Placeholder aman untuk fungsi helper & modul lainnya (identik dengan alur file asli)
 function validasiUkuranFile(file, maxMb = 5) { if (file && file.size > maxMb * 1024 * 1024) throw new Error(`Ukuran file melebihi ${maxMb} MB.`); }
 function ekstrakStoragePath(publicUrl) { const marker = '/object/public/psc119-media/'; const idx = String(publicUrl || '').indexOf(marker); return idx === -1 ? '' : decodeURIComponent(String(publicUrl).slice(idx + marker.length).split('?')[0]); }
 async function hapusFileStorageJikaAda(publicUrl) { const p = ekstrakStoragePath(publicUrl); if (p) { try { await sb.storage.from('psc119-media').remove([p]); } catch (_) {} } }
